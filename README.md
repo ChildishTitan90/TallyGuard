@@ -32,6 +32,10 @@ orquestados por un agente con *tool calling* que cita la política del banco ant
 
 ---
 
+<div align="center">
+<img src="docs/assets/flujo-agente.svg" alt="Animación del diseño objetivo: la pregunta pasa por la web, la API y el agente; el agente consulta modelos, la fórmula de monto seguro y las políticas, y responde citando la regla" width="100%"/>
+</div>
+
 > [!NOTE]
 > **Proyecto en construcción, documentado con honestidad.** TallyGuard es el proyecto final del
 > **Samsung Innovation Campus** (IA), con entrega el **26 de enero de 2027**. Cada fila de este README
@@ -56,31 +60,38 @@ La regla de diseño más importante: **el LLM no calcula nada.** Enruta, valida 
 lenguaje de negocio. Toda probabilidad y todo monto sale de un modelo versionado o de una fórmula
 auditable.
 
+## Así se pretende que funcione
+
+> [!CAUTION]
+> **Maqueta.** El GIF muestra el diseño objetivo, no la app real ni resultados reales. Los valores
+> de PD, monto y pérdida saldrán de los modelos de `modelo-v1` y de las
+> [políticas v0](backend/politicas/politicas_v0.md).
+
+<div align="center">
+<img src="docs/assets/demo-maqueta.gif" alt="Maqueta: el analista pregunta si se aprueba una solicitud; el agente llama a tres herramientas y responde con una contraoferta citando la regla C-5" width="85%"/>
+</div>
+
 ## Arquitectura
+
+Este repo es la **app**: página web en Next.js y `backend/` en Python. Los modelos se entrenan en
+[`tallyguard-models`](https://github.com/ChildishTitan90/tallyguard-models) y llegan como release.
+Más diagramas (secuencia, decisión de crédito, decisión de fraude y despliegue) en
+[`docs/arquitectura.md`](docs/arquitectura.md).
 
 ```mermaid
 flowchart LR
-    U([Analista]) --> UI[Demo web<br/>Hugging Face Spaces · opcional]
-    UI --> API[FastAPI<br/>API REST]
-    API --> AG{{Agente LangGraph<br/>tool calling + guardrails}}
+    U([Analista]) --> WEB[Página web<br/>Next.js]
+    WEB --> API[FastAPI<br/>backend/api]
+    API --> AG{{Agente LangGraph<br/>tool calling + límites}}
 
-    AG -->|"evaluar_riesgo_fraude()"| F[Modelo de fraude<br/>IEEE-CIS]
-    AG -->|"evaluar_solicitud_credito()"| PD[Modelo PD<br/>Lending Club]
-    AG -->|"simular_contraoferta_credito()"| EL[Motor de pérdida esperada<br/>PD × LGD × monto]
+    AG -->|"evaluar_riesgo_fraude()"| F[Modelo de fraude]
+    AG -->|"evaluar_solicitud_credito()"| PD[Modelo PD]
+    AG -->|"simular_contraoferta_credito()"| EL[Monto seguro<br/>PD × LGD × monto]
     AG -->|"consultar_politica_bancaria()"| RAG[(PostgreSQL + pgvector<br/>políticas del banco)]
 
     PD --> EL
-    F --> X[SHAP<br/>explicaciones]
-    PD --> X
-
-    ML[(MLflow<br/>experimentos y modelos)] -.-> F
-    ML -.-> PD
-
-    subgraph Artefactos versionados
-        F
-        PD
-        EL
-    end
+    REL[[Release modelo-vX<br/>tallyguard-models]] -.-> F
+    REL -.-> PD
 ```
 
 **Principios de arquitectura**
