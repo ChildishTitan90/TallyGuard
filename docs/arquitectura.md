@@ -1,0 +1,112 @@
+# Arquitectura de la app TallyGuard
+
+> [!NOTE]
+> **Diseño objetivo.** Estos diagramas muestran cómo **queremos** que funcione la app. Varias
+> piezas todavía no existen. El estado de cada una está en la [tabla del final](#estado-de-cada-pieza).
+
+Este repo tiene la **página web** (Next.js, en `src/app/`) y el **backend** (Python, en `backend/`).
+Los modelos **no** se entrenan aquí: se entrenan en
+[`tallyguard-models`](https://github.com/ChildishTitan90/tallyguard-models) y llegan como release.
+
+## 1. Piezas y cómo se conectan
+
+```mermaid
+flowchart LR
+    U([Analista]) --> WEB[Página web<br/>Next.js · src/app]
+    WEB -->|HTTP JSON| API[API<br/>FastAPI · backend/api]
+    API --> AG{{Agente<br/>LangGraph · backend/agente}}
+
+    AG -->|evaluar_riesgo_fraude| MF[Modelo de fraude]
+    AG -->|evaluar_solicitud_credito| MPD[Modelo PD]
+    AG -->|simular_contraoferta_credito| MS[Monto seguro<br/>PD × LGD × monto]
+    AG -->|consultar_politica_bancaria| RAG[(PostgreSQL + pgvector<br/>backend/rag)]
+
+    POL[backend/politicas<br/>politicas_v0.md] -->|se indexa| RAG
+    POL -->|umbrales| MS
+    MPD --> MS
+
+    REL[[Release modelo-vX<br/>de tallyguard-models]] -->|descargar_modelo.py| MF
+    REL --> MPD
+```
+
+- **La web** solo muestra y envía. No decide nada.
+- **La API** recibe el JSON del contrato (`docs/contrato_api.md`) y llama al agente.
+- **El agente** elige qué herramienta usar. **No calcula**: repite lo que la herramienta devuelve.
+- **Los modelos** llegan del release `modelo-vX`. Cambiar de modelo es cambiar el tag.
+- **Las políticas** son el reglamento del banco ficticio. El RAG las busca y el agente las cita.
+
+## 2. Qué pasa cuando alguien pregunta
+
+```mermaid
+sequenceDiagram
+    actor A as Analista
+    participant W as Web (Next.js)
+    participant API as API (FastAPI)
+    participant AG as Agente (LangGraph)
+    participant H as Herramientas
+    participant R as RAG (pgvector)
+
+    A->>W: Escribe la pregunta
+    W->>API: POST con la solicitud
+    API->>AG: Pasa la solicitud
+    AG->>H: Llama al modelo o a la fórmula
+    H-->>AG: Devuelve valores tipados
+    AG->>R: Busca la regla que aplica
+    R-->>AG: Regla con ID y versión
+    AG-->>API: Decisión + valores + regla citada
+    API-->>W: JSON de respuesta
+    W-->>A: Muestra la respuesta
+```
+
+## 3. Cómo se decide un crédito
+
+Las reglas (`C-1`, `C-2`...) están en [`backend/politicas/politicas_v0.md`](../backend/politicas/politicas_v0.md).
+
+```mermaid
+flowchart TD
+    S[Solicitud con monto M] --> R{¿Datos dentro del rango<br/>visto al entrenar? · C-6}
+    R -- No --> HUM[Revisión humana]
+    R -- Sí --> PD[Modelo PD da PD del cliente]
+    PD --> EL[Pérdida esperada · C-1<br/>PD × LGD × M]
+    EL --> OK{¿Cumple PD máxima C-2<br/>y pérdida máxima C-3?}
+    OK -- Sí --> AP[Aprobar M]
+    OK -- No --> MS[Buscar monto seguro · C-4]
+    MS --> HAY{¿Algún monto cumple?}
+    HAY -- Sí --> CO[Contraoferta · C-5]
+    HAY -- No --> RE[Rechazo explicando la regla]
+```
+
+## 4. Cómo se decide una transacción
+
+```mermaid
+flowchart TD
+    T[Transacción] --> M[Modelo de fraude da score s]
+    M --> Z{¿En qué zona cae s? · F-1}
+    Z -- menor que umbral_revision --> OK[Aprobar]
+    Z -- entre los dos umbrales --> REV[Revisión de un analista]
+    Z -- mayor o igual que umbral_bloqueo --> BL[Bloqueo temporal · F-3]
+    REV --> EX[Mostrar factores SHAP · F-4]
+    BL --> EX
+```
+
+## 5. Dónde vive cada cosa al desplegar (plan de S09)
+
+```mermaid
+flowchart LR
+    V[Vercel<br/>página web] --> RD[Render<br/>backend FastAPI]
+    RD --> SB[(Supabase<br/>PostgreSQL + pgvector)]
+    GH[[GitHub Releases<br/>modelo-vX]] --> RD
+```
+
+## Estado de cada pieza
+
+| Pieza | Carpeta | Estado |
+|---|---|:---:|
+| Página web | `src/app/` | Esqueleto de Next.js |
+| Políticas v0 | `backend/politicas/` | Borrador (TG-58) |
+| Contrato de la API | `docs/contrato_api.md` | Planeado |
+| API | `backend/api/` | Planeado |
+| Agente | `backend/agente/` | Planeado |
+| RAG | `backend/rag/` | Planeado |
+| Descarga del modelo | `backend/scripts/descargar_modelo.py` | Planeado |
+| Despliegue | Vercel, Render, Supabase | Planeado (S09) |
