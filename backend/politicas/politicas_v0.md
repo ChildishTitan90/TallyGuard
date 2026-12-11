@@ -17,6 +17,9 @@
 
 - Cada regla tiene un **ID** (`C-1`, `F-2`, `A-3`...). El agente cita el ID y la versión
   cuando responde, por ejemplo: *"según la regla C-4 de políticas v0"*.
+- Cada regla va en su propio encabezado `### ID · título`, debajo de su sección. **No cambies este
+  formato**: el RAG corta el documento justo ahí, un pedazo por regla (ver
+  [cómo se usa en el código](#cómo-se-usa-en-el-código)).
 - Los **parámetros** (umbrales) están en la [tabla del final](#parámetros). El código los lee de
   ahí, nunca los escribe a mano.
 - Si una regla cambia, se sube la versión (v0 → v1) y se anota en el [historial](#historial).
@@ -170,23 +173,30 @@ acuerdo del equipo anotado en Jira).
 
 ```mermaid
 flowchart LR
-    DOC[politicas_v0.md] -->|se divide por regla| IDX[(pgvector<br/>un fragmento por ID)]
+    DOC[politicas_v0.md] -->|un pedazo por regla<br/>con línea de contexto| IDX[(PostgreSQL<br/>vectores + palabras exactas)]
     DOC -->|tabla de parámetros| PAR[parámetros]
-    IDX -->|consultar_politica_bancaria| AG{{Agente}}
+    IDX -->|búsqueda híbrida + reranker| AG{{Agente}}
     PAR --> MS[monto_seguro]
     PAR --> UF[umbral de fraude]
     MS --> AG
     UF --> AG
-    AG --> R[Respuesta con ID de regla y versión]
+    AG -->|verifica la cita| R[Respuesta con ID de regla y versión]
 ```
 
-1. `backend/rag/` divide este archivo en un fragmento por regla (`C-1`, `C-2`...) y lo guarda en
-   pgvector con el ID y la versión.
-2. Las herramientas de monto seguro y de fraude leen la tabla de parámetros.
-3. El agente busca la regla que aplica y la cita en la respuesta.
+1. `backend/rag/` divide este archivo en un pedazo (chunk) por regla y le pega arriba una línea de
+   contexto, por ejemplo `[Políticas v0 · 1. Reglas de crédito · C-2 · PD máxima]`. Lo guarda en
+   PostgreSQL con su `regla_id`, `seccion` y `version`.
+2. El buscador combina palabras exactas (sirve para "LGD" o "C-4") con significado (sirve para
+   "¿cuánto le puedo prestar?") y un reranker deja las 3 reglas más útiles.
+3. Las herramientas de monto seguro y de fraude leen la tabla de parámetros.
+4. El agente cita la regla en el campo `citas`. Si la regla citada no salió en la búsqueda, la
+   respuesta no se muestra (regla A-2).
+
+El diseño completo está en [`docs/rag.md`](../../docs/rag.md).
 
 ## Historial
 
 | Versión | Fecha | Cambio |
 |---|---|---|
 | v0 | 10 dic 2026 | Primer borrador: reglas de crédito, fraude y agente. Umbrales pendientes. |
+| v0 | 10 dic 2026 | Sin cambios en las reglas. Se documenta cómo se corta y se busca (chunks con contexto, búsqueda híbrida, cita verificada). |

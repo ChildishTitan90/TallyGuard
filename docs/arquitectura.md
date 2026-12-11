@@ -19,7 +19,7 @@ flowchart LR
     AG -->|evaluar_riesgo_fraude| MF[Modelo de fraude]
     AG -->|evaluar_solicitud_credito| MPD[Modelo PD]
     AG -->|simular_contraoferta_credito| MS[Monto seguro<br/>PD × LGD × monto]
-    AG -->|consultar_politica_bancaria| RAG[(PostgreSQL + pgvector<br/>backend/rag)]
+    AG -->|consultar_politica_bancaria| RAG[(PostgreSQL + pgvector<br/>búsqueda híbrida · backend/rag)]
 
     POL[backend/politicas<br/>politicas_v0.md] -->|se indexa| RAG
     POL -->|umbrales| MS
@@ -33,7 +33,8 @@ flowchart LR
 - **La API** recibe el JSON del contrato (`docs/contrato_api.md`) y llama al agente.
 - **El agente** elige qué herramienta usar. **No calcula**: repite lo que la herramienta devuelve.
 - **Los modelos** llegan del release `modelo-vX`. Cambiar de modelo es cambiar el tag.
-- **Las políticas** son el reglamento del banco ficticio. El RAG las busca y el agente las cita.
+- **Las políticas** son el reglamento del banco ficticio. El RAG las busca (por palabras exactas y
+  por significado) y el agente las cita. Detalle en [`docs/rag.md`](rag.md).
 
 ## 2. Qué pasa cuando alguien pregunta
 
@@ -44,7 +45,7 @@ sequenceDiagram
     participant API as API (FastAPI)
     participant AG as Agente (LangGraph)
     participant H as Herramientas
-    participant R as RAG (pgvector)
+    participant R as RAG (híbrido + reranker)
 
     A->>W: Escribe la pregunta
     W->>API: POST con la solicitud
@@ -52,7 +53,12 @@ sequenceDiagram
     AG->>H: Llama al modelo o a la fórmula
     H-->>AG: Devuelve valores tipados
     AG->>R: Busca la regla que aplica
-    R-->>AG: Regla con ID y versión
+    R-->>AG: 3 reglas con ID y versión
+    alt No hay regla útil
+        AG->>R: Reformula la pregunta y busca otra vez (máx. 2)
+        R-->>AG: Nuevas reglas
+    end
+    AG->>AG: Verifica que la cita esté en los resultados
     AG-->>API: Decisión + valores + regla citada
     API-->>W: JSON de respuesta
     W-->>A: Muestra la respuesta
@@ -89,7 +95,25 @@ flowchart TD
     BL --> EX
 ```
 
-## 5. Dónde vive cada cosa al desplegar (plan de S09)
+## 5. Cómo busca en el reglamento
+
+Resumen del buscador. Cada paso, con su porqué y su tarea de Jira, está en [`docs/rag.md`](rag.md).
+
+```mermaid
+flowchart LR
+    Q[Pregunta] --> KW[Palabras exactas<br/>texto completo · tsvector]
+    Q --> VEC[Significado<br/>pgvector]
+    KW --> RRF[Fusión RRF]
+    VEC --> RRF
+    RRF -->|10 candidatos| RR[Reranker<br/>bge-reranker-v2-m3]
+    RR -->|top-3| AG{{Agente redacta}}
+    AG --> VER{¿La cita está en<br/>los resultados?}
+    VER -- Sí --> OUT[Respuesta + cita<br/>C-5 · políticas v0]
+    VER -- No --> AG
+    RR -. sin regla útil .-> REF[Reformular] -.-> Q
+```
+
+## 6. Dónde vive cada cosa al desplegar (plan de S09)
 
 ```mermaid
 flowchart LR
@@ -107,6 +131,10 @@ flowchart LR
 | Contrato de la API | `docs/contrato_api.md` | Planeado |
 | API | `backend/api/` | Planeado |
 | Agente | `backend/agente/` | Planeado |
-| RAG | `backend/rag/` | Planeado |
+| RAG: chunks con contexto | `backend/rag/indexar.py` | Planeado (TG-59) |
+| RAG: búsqueda híbrida | `backend/rag/buscar.py` | Planeado (TG-33) |
+| RAG: reranker | `backend/rag/reranker.py` | Planeado (TG-67) |
+| RAG agéntico y citas obligatorias | `backend/agente/` | Planeado (TG-60, TG-68) |
+| Evaluación del RAG | `backend/eval/`, `reports/eval_rag.md` | Planeado (TG-61, TG-66, TG-69) |
 | Descarga del modelo | `backend/scripts/descargar_modelo.py` | Planeado |
 | Despliegue | Vercel, Render, Supabase | Planeado (S09) |
