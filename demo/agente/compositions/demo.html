@@ -1,0 +1,674 @@
+<template>
+  <style>
+    #root {
+      position: absolute;
+      inset: 0;
+      font-family: Inter, sans-serif;
+      color: #e6edf3;
+      background:
+        radial-gradient(1200px 700px at 78% 30%, rgba(31, 111, 235, 0.16), transparent 70%),
+        linear-gradient(180deg, #081a33 0%, #06142a 100%);
+      overflow: hidden;
+    }
+    .mono {
+      font-family: "JetBrains Mono", monospace;
+    }
+    /* ---------- barra superior ---------- */
+    #topbar {
+      position: absolute;
+      left: 96px;
+      right: 96px;
+      top: 54px;
+      height: 56px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    #brand {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      font-size: 30px;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+    }
+    #brand-dot {
+      width: 34px;
+      height: 34px;
+      border-radius: 10px;
+      background: linear-gradient(135deg, #1f6feb, #58a6ff);
+    }
+    #brand-sub {
+      font-size: 20px;
+      font-weight: 400;
+      color: #8fa7c4;
+    }
+    #badge {
+      font-size: 18px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      color: #d29922;
+      border: 2px solid rgba(210, 153, 34, 0.6);
+      border-radius: 999px;
+      padding: 8px 20px;
+    }
+    /* ---------- paneles ---------- */
+    .panel {
+      position: absolute;
+      top: 140px;
+      bottom: 90px;
+      border-radius: 22px;
+      background: rgba(16, 41, 77, 0.72);
+      border: 2px solid #20406b;
+    }
+    .panel-title {
+      position: absolute;
+      left: 34px;
+      top: 26px;
+      font-size: 20px;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      color: #8fa7c4;
+    }
+    #chat {
+      left: 96px;
+      width: 820px;
+    }
+    #trace {
+      left: 950px;
+      width: 874px;
+      overflow: hidden;
+    }
+    /* ---------- chat ---------- */
+    .bubble {
+      position: absolute;
+      border-radius: 20px;
+      padding: 22px 28px;
+      font-size: 27px;
+      line-height: 1.4;
+    }
+    #q-bubble {
+      right: 34px;
+      top: 88px;
+      width: 700px;
+      white-space: nowrap;
+      background: #1f6feb;
+      color: #ffffff;
+    }
+    #q-label {
+      position: absolute;
+      right: 40px;
+      top: 66px;
+      font-size: 16px;
+      color: #8fa7c4;
+    }
+    #think {
+      left: 34px;
+      top: 300px;
+      width: 690px;
+      background: #0b1f3a;
+      border: 2px solid #2b4a75;
+      display: flex;
+      align-items: center;
+      gap: 18px;
+    }
+    #think-orb {
+      width: 26px;
+      height: 26px;
+      border-radius: 50%;
+      background: #58a6ff;
+      flex: none;
+    }
+    #think-texts {
+      position: relative;
+      height: 38px;
+      flex: 1;
+    }
+    .think-line {
+      position: absolute;
+      left: 0;
+      top: 0;
+      white-space: nowrap;
+      font-size: 25px;
+      color: #c9d6e6;
+    }
+    #answer {
+      left: 34px;
+      top: 300px;
+      width: 752px;
+      background: #0b1f3a;
+      border: 2px solid #58a6ff;
+      font-size: 26px;
+    }
+    #answer-head {
+      font-size: 16px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      color: #58a6ff;
+      margin-bottom: 10px;
+    }
+    .slot {
+      display: inline-block;
+      padding: 0 10px;
+      border-radius: 8px;
+      background: rgba(88, 166, 255, 0.14);
+      border: 1px dashed #58a6ff;
+      color: #9ecbff;
+      font-size: 22px;
+    }
+    #cites {
+      display: flex;
+      gap: 14px;
+      margin-top: 18px;
+    }
+    .cite {
+      font-size: 20px;
+      font-weight: 700;
+      color: #ffffff;
+      background: #1f6feb;
+      border-radius: 999px;
+      padding: 8px 18px;
+    }
+    #chat-input {
+      position: absolute;
+      left: 34px;
+      right: 34px;
+      bottom: 30px;
+      height: 70px;
+      border-radius: 16px;
+      background: #0b1f3a;
+      border: 2px solid #2b4a75;
+      font-size: 22px;
+      color: #8fa7c4;
+      padding: 0 24px;
+      display: flex;
+      align-items: center;
+    }
+    /* ---------- grafo del agente ---------- */
+    #graph {
+      position: absolute;
+      left: 34px;
+      right: 34px;
+      top: 72px;
+      height: 64px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .node {
+      position: relative;
+      font-size: 18px;
+      font-weight: 700;
+      color: #b8c9de;
+      border: 2px solid #2b4a75;
+      background: #0b1f3a;
+      border-radius: 12px;
+      padding: 10px 14px;
+    }
+    .node-on {
+      position: absolute;
+      inset: -2px;
+      border-radius: 12px;
+      border: 2px solid #58a6ff;
+      background: rgba(31, 111, 235, 0.35);
+      opacity: 0;
+    }
+    .node-txt {
+      position: relative;
+    }
+    .arrow {
+      color: #a9bdd6;
+      font-size: 20px;
+    }
+    /* ---------- tarjetas de pasos ---------- */
+    #log {
+      position: absolute;
+      left: 34px;
+      right: 34px;
+      top: 166px;
+    }
+    .step {
+      position: absolute;
+      left: 0;
+      right: 0;
+      border-radius: 16px;
+      background: #0b1f3a;
+      border: 2px solid #2b4a75;
+      padding: 18px 22px;
+    }
+    .step-k {
+      font-size: 15px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      color: #8fa7c4;
+      margin-bottom: 8px;
+    }
+    .step-call {
+      font-size: 21px;
+      color: #9ecbff;
+    }
+    .step-res {
+      margin-top: 10px;
+      font-size: 21px;
+      color: #e6edf3;
+    }
+    .ok {
+      color: #3fb950;
+      font-weight: 700;
+    }
+    .warn {
+      color: #d29922;
+      font-weight: 700;
+    }
+    #s1 {
+      top: 0;
+    }
+    #s2 {
+      top: 128px;
+    }
+    #s3 {
+      top: 318px;
+    }
+    #s4 {
+      top: 508px;
+    }
+    #s5 {
+      top: 150px;
+      border-color: #3fb950;
+    }
+    #s-top {
+      top: 0;
+      border-color: #3fb950;
+    }
+    #s6 {
+      top: 300px;
+      border-color: #58a6ff;
+    }
+    .mini {
+      display: inline-block;
+      margin: 6px 8px 0 0;
+      padding: 6px 14px;
+      border-radius: 10px;
+      border: 2px solid #3fb950;
+      background: rgba(63, 185, 80, 0.16);
+      font-size: 19px;
+    }
+    /* ---------- búsqueda en el reglamento ---------- */
+    #rag {
+      position: absolute;
+      left: 34px;
+      right: 34px;
+      top: 166px;
+      bottom: 30px;
+    }
+    #rag-q {
+      font-size: 20px;
+      color: #c9d6e6;
+      margin-bottom: 14px;
+    }
+    #lanes {
+      position: relative;
+      height: 74px;
+      margin-bottom: 16px;
+    }
+    .lane {
+      position: absolute;
+      left: 0;
+      top: 0;
+      font-size: 20px;
+      border-radius: 12px;
+      padding: 10px 16px;
+      white-space: nowrap;
+    }
+    #lane-kw {
+      border: 2px solid #58a6ff;
+      color: #9ecbff;
+    }
+    #lane-sem {
+      border: 2px solid #39c5bb;
+      color: #8be3dc;
+    }
+    #lane-rrf {
+      border: 2px solid #d29922;
+      color: #f0c96a;
+    }
+    #lane-rr {
+      border: 2px solid #3fb950;
+      color: #8fe39f;
+    }
+    #chips {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 12px;
+    }
+    .chip {
+      position: relative;
+      height: 72px;
+      border-radius: 12px;
+      background: #0b1f3a;
+      border: 2px solid #2b4a75;
+      padding: 9px 12px;
+    }
+    .chip-id {
+      font-size: 18px;
+      font-weight: 700;
+      color: #e6edf3;
+    }
+    .chip-t {
+      font-size: 15px;
+      color: #8fa7c4;
+      white-space: nowrap;
+      overflow: hidden;
+    }
+    .hl {
+      position: absolute;
+      inset: -2px;
+      border-radius: 12px;
+      opacity: 0;
+    }
+    .hl-kw {
+      border: 3px solid #58a6ff;
+      background: rgba(88, 166, 255, 0.16);
+    }
+    .hl-sem {
+      border: 3px solid #39c5bb;
+      background: rgba(57, 197, 187, 0.16);
+    }
+    .hl-top {
+      border: 3px solid #3fb950;
+      background: rgba(63, 185, 80, 0.22);
+    }
+    .rank {
+      position: absolute;
+      right: 8px;
+      top: 8px;
+      min-width: 30px;
+      height: 30px;
+      border-radius: 15px;
+      background: #d29922;
+      color: #0b1f3a;
+      font-size: 17px;
+      font-weight: 900;
+      text-align: center;
+      line-height: 30px;
+      opacity: 0;
+    }
+    /* ---------- portada y cierre ---------- */
+    .card {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      background: #07162b;
+      text-align: center;
+    }
+    .card-kicker {
+      font-size: 24px;
+      font-weight: 700;
+      letter-spacing: 0.14em;
+      color: #d29922;
+      margin-bottom: 26px;
+    }
+    .card-title {
+      font-size: 84px;
+      font-weight: 900;
+      letter-spacing: -0.03em;
+      line-height: 1.05;
+    }
+    .accent {
+      color: #58a6ff;
+    }
+    .card-sub {
+      margin-top: 30px;
+      font-size: 30px;
+      color: #8fa7c4;
+    }
+  </style>
+
+  <div id="root" data-composition-id="demo" data-width="1920" data-height="1080">
+    <div id="topbar">
+      <div id="brand">
+        <div id="brand-dot"></div>
+        TallyGuard <span id="brand-sub">· copiloto de fraude y crédito</span>
+      </div>
+      <div id="badge">MAQUETA · DISEÑO OBJETIVO · SIN CIFRAS REALES</div>
+    </div>
+
+    <!-- ===== chat ===== -->
+    <div id="chat" class="panel">
+      <div class="panel-title">CHAT DEL ANALISTA</div>
+      <div id="q-label">Analista</div>
+      <div id="q-bubble" class="bubble">
+        <span id="q-text" style="display: inline-block">¿Apruebo $120,000 de crédito a la cliente 4821?</span>
+      </div>
+      <div id="think" class="bubble">
+        <div id="think-orb"></div>
+        <div id="think-texts">
+          <div id="t1" class="think-line">El agente decide qué necesita…</div>
+          <div id="t2" class="think-line">Llamando al modelo de crédito…</div>
+          <div id="t3" class="think-line">Calculando el monto seguro…</div>
+          <div id="t4" class="think-line">Buscando en el reglamento…</div>
+          <div id="t5" class="think-line">Eligiendo las 3 reglas más útiles…</div>
+          <div id="t6" class="think-line">Revisando que la cita sea real…</div>
+        </div>
+      </div>
+      <div id="answer" class="bubble">
+        <div id="answer-head">RESPUESTA DEL AGENTE</div>
+        <div id="answer-text">
+          No conviene aprobar los $120,000 tal cual: la pérdida esperada pasa el límite. Propongo una
+          contraoferta por el <span class="slot">monto seguro ← simular_contraoferta_credito()</span>
+          con su <span class="slot">PD ← modelo PD</span>.
+        </div>
+        <div id="cites">
+          <div id="cite1" class="cite">C-5 · políticas v0</div>
+          <div id="cite2" class="cite">C-3 · políticas v0</div>
+        </div>
+      </div>
+      <div id="chat-input">Escribe una pregunta…</div>
+    </div>
+
+    <!-- ===== traza ===== -->
+    <div id="trace" class="panel">
+      <div class="panel-title">QUÉ HACE EL AGENTE · LANGGRAPH</div>
+      <div id="graph">
+        <div class="node" id="n1"><div class="node-on" id="n1-on"></div><span class="node-txt">Decidir</span></div>
+        <span class="arrow">→</span>
+        <div class="node" id="n2"><div class="node-on" id="n2-on"></div><span class="node-txt">Herramientas</span></div>
+        <span class="arrow">→</span>
+        <div class="node" id="n3"><div class="node-on" id="n3-on"></div><span class="node-txt">Buscar</span></div>
+        <span class="arrow">→</span>
+        <div class="node" id="n4"><div class="node-on" id="n4-on"></div><span class="node-txt">Reranker</span></div>
+        <span class="arrow">→</span>
+        <div class="node" id="n5"><div class="node-on" id="n5-on"></div><span class="node-txt">Verificar</span></div>
+        <span class="arrow">→</span>
+        <div class="node" id="n6"><div class="node-on" id="n6-on"></div><span class="node-txt">Responder</span></div>
+      </div>
+
+      <div id="log">
+        <div id="s1" class="step">
+          <div class="step-k">1 · DECIDIR</div>
+          <div class="step-res">Necesito la PD de la cliente, el monto seguro y la regla que aplica.</div>
+        </div>
+        <div id="s2" class="step">
+          <div class="step-k">2 · HERRAMIENTA</div>
+          <div class="step-call mono">evaluar_solicitud_credito(cliente="4821", monto=120000)</div>
+          <div class="step-res" id="s2-res">PD ← modelo PD (release modelo-v1) · <span class="warn">no cumple C-3</span></div>
+        </div>
+        <div id="s3" class="step">
+          <div class="step-k">3 · HERRAMIENTA</div>
+          <div class="step-call mono">simular_contraoferta_credito(cliente="4821", monto=120000)</div>
+          <div class="step-res" id="s3-res">Monto seguro ← mayor monto que cumple C-2 y C-3 <span class="ok">✓ calculado</span></div>
+        </div>
+        <div id="s4" class="step">
+          <div class="step-k">4 · HERRAMIENTA</div>
+          <div class="step-call mono">consultar_politica_bancaria("monto pedido no cumple, contraoferta")</div>
+        </div>
+        <div id="s-top" class="step">
+          <div class="step-k">REGLAS ELEGIDAS POR EL RERANKER</div>
+          <span class="mini"><b>C-5</b> Contraoferta</span><span class="mini"><b>C-4</b> Monto seguro</span><span class="mini"><b>C-3</b> Pérdida máx.</span>
+        </div>
+        <div id="s6" class="step">
+          <div class="step-k">6 · RESPONDER</div>
+          <div class="step-res">Respuesta con 2 citas. Los valores vienen de las herramientas, no del LLM.</div>
+        </div>
+        <div id="s5" class="step">
+          <div class="step-k">5 · VERIFICAR CITA</div>
+          <div class="step-res">¿C-5 y C-3 salieron en la búsqueda? <span class="ok" id="s5-ok">✓ sí, la cita es válida</span></div>
+        </div>
+      </div>
+
+      <div id="rag">
+        <div id="rag-q">Buscando en <b>políticas v0</b> · 16 reglas, un pedazo por regla</div>
+        <div id="lanes">
+          <div id="lane-kw" class="lane">1 · Palabras exactas: <b>"monto"</b>, <b>"contraoferta"</b></div>
+          <div id="lane-sem" class="lane">2 · Por significado: "pedir menos dinero del solicitado"</div>
+          <div id="lane-rrf" class="lane">3 · Fusión RRF: se juntan las dos listas por posición</div>
+          <div id="lane-rr" class="lane">4 · Reranker: se quedan las 3 más útiles</div>
+        </div>
+        <div id="chips">
+          <div class="chip" id="c-c1"><div class="hl hl-kw" id="kw-c1"></div><div class="hl hl-sem" id="se-c1"></div><div class="hl hl-top" id="tp-c1"></div><div class="chip-id">C-1</div><div class="chip-t">Pérdida esperada</div><div class="rank" id="rk-c1">5</div></div>
+          <div class="chip" id="c-c2"><div class="hl hl-sem" id="se-c2"></div><div class="chip-id">C-2</div><div class="chip-t">PD máxima</div><div class="rank" id="rk-c2">6</div></div>
+          <div class="chip" id="c-c3"><div class="hl hl-sem" id="se-c3"></div><div class="hl hl-top" id="tp-c3"></div><div class="chip-id">C-3</div><div class="chip-t">Pérdida máx. por peso</div><div class="rank" id="rk-c3">3</div></div>
+          <div class="chip" id="c-c4"><div class="hl hl-kw" id="kw-c4"></div><div class="hl hl-sem" id="se-c4"></div><div class="hl hl-top" id="tp-c4"></div><div class="chip-id">C-4</div><div class="chip-t">Monto seguro</div><div class="rank" id="rk-c4">2</div></div>
+          <div class="chip" id="c-c5"><div class="hl hl-kw" id="kw-c5"></div><div class="hl hl-sem" id="se-c5"></div><div class="hl hl-top" id="tp-c5"></div><div class="chip-id">C-5</div><div class="chip-t">Contraoferta</div><div class="rank" id="rk-c5">1</div></div>
+          <div class="chip" id="c-c6"><div class="hl hl-kw" id="kw-c6"></div><div class="chip-id">C-6</div><div class="chip-t">Fuera de rango</div><div class="rank" id="rk-c6">4</div></div>
+          <div class="chip" id="c-c7"><div class="chip-id">C-7</div><div class="chip-t">LGD</div></div>
+          <div class="chip" id="c-f1"><div class="chip-id">F-1</div><div class="chip-t">Tres zonas</div></div>
+          <div class="chip" id="c-f2"><div class="chip-id">F-2</div><div class="chip-t">Umbral por costo</div></div>
+          <div class="chip" id="c-f3"><div class="chip-id">F-3</div><div class="chip-t">Bloqueo temporal</div></div>
+          <div class="chip" id="c-f4"><div class="chip-id">F-4</div><div class="chip-t">Cada alerta se explica</div></div>
+          <div class="chip" id="c-a1"><div class="chip-id">A-1</div><div class="chip-t">El agente no calcula</div></div>
+          <div class="chip" id="c-a2"><div class="chip-id">A-2</div><div class="chip-t">Siempre cita</div></div>
+          <div class="chip" id="c-a3"><div class="chip-id">A-3</div><div class="chip-t">Si falta un dato</div></div>
+          <div class="chip" id="c-a4"><div class="chip-id">A-4</div><div class="chip-t">Si algo falla</div></div>
+          <div class="chip" id="c-a5"><div class="chip-id">A-5</div><div class="chip-t">Fuera de tema</div></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ===== portada ===== -->
+    <div id="intro" class="card clip" data-start="0" data-duration="3.4">
+      <div class="card-kicker" id="intro-k">MAQUETA · ASÍ PRETENDEMOS QUE FUNCIONE</div>
+      <div class="card-title" id="intro-t">Un agente que <span class="accent">busca, decide y cita</span></div>
+      <div class="card-sub" id="intro-s">TallyGuard · crédito con reglas del banco</div>
+    </div>
+
+    <!-- ===== cierre ===== -->
+    <div id="outro" class="card clip" data-start="33.5" data-duration="4.5">
+      <div class="card-title" id="outro-t">El LLM <span class="accent">no calcula</span>.</div>
+      <div class="card-sub" id="outro-s">Cada número sale de una herramienta. Cada decisión cita su regla.</div>
+      <div class="card-kicker" id="outro-k" style="margin-top: 40px">MAQUETA · LOS VALORES SALDRÁN DE MODELO-V1 Y POLÍTICAS V0</div>
+    </div>
+  </div>
+
+  <script>
+    const tl = gsap.timeline({ paused: true });
+    const IN = "expo.out";
+    const show = (sel, t, d = 0.5, from = { y: 18 }) =>
+      tl.fromTo(sel, { opacity: 0, filter: "blur(6px)", ...from }, { opacity: 1, filter: "blur(0px)", x: 0, y: 0, duration: d, ease: IN }, t);
+    const hide = (sel, t, d = 0.25) => tl.to(sel, { opacity: 0, filter: "blur(6px)", duration: d, ease: "power3.in" }, t);
+    const on = (n, t) => tl.fromTo(`#${n}-on`, { opacity: 0 }, { opacity: 1, duration: 0.3, ease: "power2.out" }, t);
+    const dim = (n, t) => tl.to(`#${n}-on`, { opacity: 0.35, duration: 0.3 }, t);
+
+    // estados iniciales
+    gsap.set(["#q-bubble", "#q-label", "#think", "#answer", "#cite1", "#cite2", "#s1", "#s2", "#s3", "#s4", "#s5", "#s-top", "#s6", "#s2-res", "#s3-res", "#s5-ok", "#rag", ".lane", ".think-line", "#chat", "#trace", "#topbar"], { opacity: 0 });
+
+    // portada
+    tl.fromTo("#intro-k", { opacity: 0.25 }, { opacity: 1, duration: 0.4, ease: "power2.out" }, 0);
+    tl.fromTo("#intro-t", { opacity: 0, filter: "blur(10px)" }, { opacity: 1, filter: "blur(0px)", duration: 0.6, ease: IN }, 0.45);
+    show("#intro-s", 0.9, 0.5, { y: 0 });
+    tl.to("#intro", { opacity: 0, duration: 0.35, ease: "power3.in" }, 3.0);
+
+    // interfaz
+    show("#topbar", 3.1, 0.6, { y: -12 });
+    show("#chat", 3.2, 0.7, { x: -30, y: 0 });
+    show("#trace", 3.35, 0.7, { x: 30, y: 0 });
+
+    // pregunta que se escribe
+    tl.set("#q-label", { opacity: 1 }, 4.0);
+    tl.set("#q-bubble", { opacity: 1 }, 4.0);
+    tl.fromTo("#q-text", { clipPath: "inset(0 100% 0 0)" }, { clipPath: "inset(0 0% 0 0)", duration: 2.0, ease: "steps(40)" }, 4.0);
+    tl.fromTo("#q-bubble", { scale: 0.96 }, { scale: 1, duration: 0.4, ease: IN }, 6.1);
+
+    // el agente es llamado
+    show("#think", 6.6, 0.5);
+    tl.fromTo("#think-orb", { scale: 0.6 }, { scale: 1, duration: 0.5, ease: "back.out(1.4)" }, 6.6);
+    const lines = ["#t1", "#t2", "#t3", "#t4", "#t5", "#t6"];
+    const lineAt = [6.7, 9.0, 11.6, 14.0, 21.8, 24.2];
+    lines.forEach((l, i) => {
+      show(l, lineAt[i], 0.35, { y: 10 });
+      if (i < lines.length - 1) hide(l, lineAt[i + 1] - 0.2, 0.18);
+    });
+
+    // 1 · decidir
+    on("n1", 6.8);
+    show("#s1", 7.1);
+    // 2 · modelo de crédito
+    dim("n1", 9.0);
+    on("n2", 9.0);
+    show("#s2", 9.2);
+    show("#s2-res", 10.5, 0.4, { y: 6 });
+    // 3 · monto seguro
+    show("#s3", 11.6);
+    show("#s3-res", 12.6, 0.4, { y: 6 });
+    // 4 · reglamento
+    dim("n2", 14.0);
+    on("n3", 14.0);
+    show("#s4", 14.1);
+
+    // la traza deja espacio a la búsqueda
+    hide(["#s1", "#s2", "#s3", "#s4"], 16.0, 0.3);
+    show("#rag", 16.3, 0.5, { y: 24 });
+    tl.fromTo(".chip", { opacity: 0, y: 14 }, { opacity: 1, y: 0, duration: 0.4, ease: IN, stagger: 0.04 }, 16.4);
+
+    // carril 1: palabras exactas
+    show("#lane-kw", 17.4, 0.4, { y: 8 });
+    tl.fromTo(["#kw-c4", "#kw-c5", "#kw-c6", "#kw-c1"], { opacity: 0 }, { opacity: 1, duration: 0.3, stagger: 0.18 }, 17.8);
+    // carril 2: significado
+    hide("#lane-kw", 19.0, 0.2);
+    tl.to(["#kw-c4", "#kw-c5", "#kw-c6", "#kw-c1"], { opacity: 0.35, duration: 0.3 }, 19.0);
+    show("#lane-sem", 19.2, 0.4, { y: 8 });
+    tl.fromTo(["#se-c5", "#se-c3", "#se-c4", "#se-c2", "#se-c1"], { opacity: 0 }, { opacity: 1, duration: 0.3, stagger: 0.16 }, 19.5);
+    // carril 3: fusión RRF
+    hide("#lane-sem", 20.8, 0.2);
+    show("#lane-rrf", 21.0, 0.4, { y: 8 });
+    tl.fromTo(["#rk-c5", "#rk-c4", "#rk-c3", "#rk-c6", "#rk-c1", "#rk-c2"], { opacity: 0, scale: 0.5 }, { opacity: 1, scale: 1, duration: 0.3, ease: "back.out(1.6)", stagger: 0.12 }, 21.2);
+    // carril 4: reranker
+    dim("n3", 22.4);
+    on("n4", 22.4);
+    hide("#lane-rrf", 22.4, 0.2);
+    show("#lane-rr", 22.6, 0.4, { y: 8 });
+    tl.to(".hl-kw, .hl-sem, .rank", { opacity: 0, duration: 0.3 }, 22.8);
+    tl.fromTo(["#tp-c5", "#tp-c4", "#tp-c3"], { opacity: 0 }, { opacity: 1, duration: 0.35, stagger: 0.15 }, 22.9);
+    tl.to(["#c-c1", "#c-c2", "#c-c6", "#c-c7", "#c-f1", "#c-f2", "#c-f3", "#c-f4", "#c-a1", "#c-a2", "#c-a3", "#c-a4", "#c-a5"], { opacity: 0.18, duration: 0.4 }, 23.0);
+
+    // 5 · verificar la cita
+    hide("#rag", 24.2, 0.3);
+    dim("n4", 24.2);
+    on("n5", 24.2);
+    show("#s-top", 24.4);
+    show("#s5", 24.8);
+    show("#s5-ok", 25.5, 0.4, { y: 0 });
+
+    // 6 · responder
+    dim("n5", 26.4);
+    on("n6", 26.4);
+    hide("#think", 26.4, 0.25);
+    show("#answer", 26.6, 0.6, { y: 20 });
+    tl.fromTo("#answer-text", { clipPath: "inset(0 0 100% 0)" }, { clipPath: "inset(0 0 0% 0)", duration: 2.2, ease: "steps(4)" }, 26.8);
+    show("#s6", 27.0);
+    show("#cite1", 29.2, 0.4, { y: 10 });
+    show("#cite2", 29.5, 0.4, { y: 10 });
+
+    // cierre
+    hide(["#chat", "#trace", "#topbar"], 33.4, 0.3);
+    tl.fromTo("#outro", { opacity: 0 }, { opacity: 1, duration: 0.4, ease: "power2.out" }, 33.5);
+    tl.fromTo("#outro-t", { opacity: 0, filter: "blur(10px)" }, { opacity: 1, filter: "blur(0px)", duration: 0.6, ease: IN }, 33.8);
+    show("#outro-s", 34.4, 0.5, { y: 0 });
+    show("#outro-k", 34.9, 0.5, { y: 0 });
+
+    window.__timelines["demo"] = tl;
+  </script>
+</template>

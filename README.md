@@ -63,13 +63,24 @@ auditable.
 ## Así se pretende que funcione
 
 > [!CAUTION]
-> **Maqueta.** El GIF muestra el diseño objetivo, no la app real ni resultados reales. Los valores
+> **Maqueta.** La animación muestra el diseño objetivo, no la app real ni resultados reales. Los valores
 > de PD, monto y pérdida saldrán de los modelos de `modelo-v1` y de las
 > [políticas v0](backend/politicas/politicas_v0.md).
 
 <div align="center">
-<img src="docs/assets/demo-maqueta.gif" alt="Maqueta: el analista pregunta si se aprueba una solicitud; el agente llama a tres herramientas y responde con una contraoferta citando la regla C-5" width="85%"/>
+<img src="docs/assets/demo-agente.gif" alt="Maqueta animada: el analista pregunta si aprueba un crédito; el agente decide qué necesita, llama al modelo de crédito y a la fórmula de monto seguro, busca en las 16 reglas del reglamento por palabras exactas y por significado, un reranker deja C-5, C-4 y C-3, verifica la cita y responde con una contraoferta citando C-5 y C-3" width="100%"/>
 </div>
+
+Qué se ve en la demo (38 s, [video en MP4](docs/assets/demo-agente.mp4)):
+
+1. El analista pregunta y el **agente es llamado** (panel derecho: el grafo de LangGraph se va encendiendo).
+2. **Decide** qué necesita y llama a dos **herramientas**: el modelo de crédito y la fórmula de monto seguro.
+3. **Busca en el reglamento**: las 16 reglas aparecen, se marcan las que coinciden por palabras exactas
+   y por significado, se juntan con RRF y el **reranker** deja las 3 más útiles.
+4. **Verifica** que la regla citada salió en la búsqueda y **responde** con la cita. Los valores
+   aparecen como espacios que llenará cada herramienta, porque todavía no hay modelo entrenado.
+
+El código de la animación está en [`demo/agente/`](demo/agente/).
 
 ## Arquitectura
 
