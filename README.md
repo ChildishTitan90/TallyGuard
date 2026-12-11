@@ -87,7 +87,7 @@ flowchart LR
     AG -->|"evaluar_riesgo_fraude()"| F[Modelo de fraude]
     AG -->|"evaluar_solicitud_credito()"| PD[Modelo PD]
     AG -->|"simular_contraoferta_credito()"| EL[Monto seguro<br/>PD × LGD × monto]
-    AG -->|"consultar_politica_bancaria()"| RAG[(PostgreSQL + pgvector<br/>políticas del banco)]
+    AG -->|"consultar_politica_bancaria()"| RAG[(PostgreSQL + pgvector<br/>búsqueda híbrida + reranker)]
 
     PD --> EL
     REL[[Release modelo-vX<br/>tallyguard-models]] -.-> F
@@ -103,6 +103,25 @@ flowchart LR
 | Validación temporal | En fraude, la partición respeta el orden del tiempo (`TransactionDT`); no se mezclan transacciones futuras en el entrenamiento. |
 | El LLM no inventa números | Las herramientas devuelven valores tipados; el agente solo puede repetirlos. Un set de evaluación lo verifica. |
 | Política como fuente de verdad | Los umbrales de aprobación viven en el documento de políticas, no en el *prompt*. |
+| Ninguna respuesta sin cita | Toda respuesta trae el ID de la regla y la versión; si la cita no salió en la búsqueda, la respuesta no se muestra. |
+
+### Cómo busca en el reglamento
+
+<div align="center">
+<img src="docs/assets/rag-pipeline.svg" alt="Animación del diseño objetivo: la pregunta se busca por palabras exactas y por significado, las listas se juntan con RRF, un reranker deja 3 reglas, el agente responde y un verificador revisa la cita" width="100%"/>
+</div>
+
+En vez de GraphRAG (pensado para miles de documentos conectados), el RAG de TallyGuard usa seis
+mejoras que caben en PostgreSQL + pgvector + LangGraph. Detalle en [`docs/rag.md`](docs/rag.md).
+
+| Mejora | Qué resuelve |
+|---|---|
+| Chunks con contexto | Cada pedazo del reglamento sabe de qué sección y regla viene. |
+| Búsqueda híbrida (texto completo + vectores, fusión RRF) | Encuentra siglas exactas ("LGD", "C-4") y preguntas dichas con otras palabras. |
+| Reranker | Deja solo las 3 reglas más útiles antes de responder. |
+| RAG agéntico con LangGraph | Decide si buscar, reformula si no encontró y verifica su cita. |
+| Citas obligatorias | Cada respuesta muestra la regla exacta que usó. |
+| Evaluación del RAG | 25 preguntas miden aciertos de búsqueda, fidelidad y "no sé" correcto. |
 
 ## Capacidades
 
@@ -123,7 +142,11 @@ flowchart LR
 | **Explicabilidad** | SHAP global y por predicción | Planeado |
 | **MLOps** | Seguimiento de experimentos y registro de modelos con MLflow | Planeado |
 | **Agente** | Agente en LangGraph con 4 herramientas tipadas | Planeado |
-| | RAG sobre políticas con pgvector y cita de documento, página y versión | Planeado |
+| | RAG sobre políticas: chunks con contexto y búsqueda híbrida (texto completo + pgvector, RRF) | Planeado |
+| | Reranker multilingüe (`bge-reranker-v2-m3`) | Planeado |
+| | RAG agéntico: decide buscar, reformula y verifica la cita | Planeado |
+| | Citas obligatorias: ID de regla y versión en cada respuesta | Planeado |
+| | Evaluación del RAG: recall@3, MRR, fidelidad, comparando 3 configuraciones | Planeado |
 | | Set de evaluación: el agente nunca inventa montos ni probabilidades | Planeado |
 | **Ingeniería** | Pruebas con `pytest` | Planeado |
 | | CI en GitHub Actions con `ruff` + `pytest` | Planeado |
@@ -200,6 +223,16 @@ prestar a alguien sin exceder el riesgo*. Imita decisiones pasadas del banco en 
 |---|:---:|:---:|---|
 | No inventa montos ni probabilidades | — | — | pendiente |
 | Cita la política correcta | — | — | pendiente |
+
+### Buscador del reglamento (RAG)
+
+| Configuración | Aciertos top-3 (recall@3) | MRR | Fidelidad | "No sé" correcto | Fuente |
+|---|:---:|:---:|:---:|:---:|---|
+| Solo vectores | — | — | — | — | pendiente |
+| Búsqueda híbrida | — | — | — | — | pendiente |
+| **Híbrida + reranker** | — | — | — | — | pendiente |
+
+*Se llena con `backend/eval/evaluar_rag.py` sobre las mismas 25 preguntas (ver [`docs/rag.md`](docs/rag.md)).*
 
 ## Cronograma
 
@@ -330,7 +363,7 @@ tallyguard/
 | Calidad | pytest, ruff, GitHub Actions | Planeado |
 | Experimentos y modelos | MLflow | Planeado |
 | Servicio | FastAPI | Planeado |
-| Agente y RAG | LangGraph, pgvector | Planeado |
+| Agente y RAG | LangGraph, pgvector, búsqueda de texto completo de PostgreSQL, reranker `bge-reranker-v2-m3` | Planeado |
 | Opcionales | Docker, Hugging Face Spaces, Optuna | Planeado · opcional |
 
 ## Equipo y créditos
