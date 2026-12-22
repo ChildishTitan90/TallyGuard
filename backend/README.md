@@ -1,7 +1,26 @@
 # backend de TallyGuard
-Aquí vive el Python de la app: la API (FastAPI), el asistente (LangGraph), el reglamento (`politicas/`) y la búsqueda en el reglamento (pgvector).
+Aquí vive el Python de la app. La API de fraude sirve E32 con FastAPI. Las políticas están en `politicas/`.
 
-## Instalar
-1. Instala uv (el instalador de paquetes de Python): https://docs.astral.sh/uv/
-2. En esta carpeta corre `uv sync`.
-3. Prueba que funciona con `uv run main.py`.
+## Arrancar la API de fraude
+
+Usa Python 3.12 y [uv](https://docs.astral.sh/uv/). Desde `backend/`, extrae el ZIP de confianza de E32 en `artifacts/modelo-v1/`. La carpeta debe contener `model_card.json`, `fraud_clf.joblib` y `src/`. Si ya tienes la carpeta extraída en otro lugar, define `TALLYGUARD_FRAUD_BUNDLE` con esa ruta antes de arrancar. `artifacts/` está fuera de Git.
+
+```powershell
+uv sync --locked
+uv run --locked main.py
+```
+
+Abre [Swagger](http://127.0.0.1:8000/docs) o prueba desde otra terminal en `backend/`.
+
+```powershell
+$transaccion = Get-Content -Raw examples/transaccion_fraude.json
+Invoke-RestMethod http://127.0.0.1:8000/predecir -Method Post -ContentType application/json -Body $transaccion
+```
+
+`POST /predecir` recibe los 35 campos definidos en `schemas.py` y devuelve `modelo`, `version`, `score`, `umbral` y `alerta`. `GET /health` comprueba que la API responde. La API carga el modelo al arrancar y compara cada score con el umbral de la ficha. La primera versión recibe las variables ya calculadas. La búsqueda por ID se puede conectar después.
+
+## Pruebas
+
+```powershell
+uv run --locked python -m unittest discover -s tests
+```

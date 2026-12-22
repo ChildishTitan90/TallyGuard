@@ -1,5 +1,8 @@
+import uvicorn
+
+
 def main():
-    print("Hello from tallyguard-backend!")
+    uvicorn.run("api.main:app", host="127.0.0.1", port=8000)
 
 
 if __name__ == "__main__":
