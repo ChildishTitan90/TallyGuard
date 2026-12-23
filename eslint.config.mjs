@@ -12,6 +12,11 @@ const eslintConfig = defineConfig([
     "out/**",
     "build/**",
     "next-env.d.ts",
+    // No son parte de la app de Next.js.
+    "public/**",
+    "edificio-3d/**",
+    "backend/**",
+    "demo/**",
   ]),
 ]);
 

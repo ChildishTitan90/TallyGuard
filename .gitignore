@@ -20,6 +20,9 @@
 # production
 /build
 
+# se genera desde edificio-3d/ con "npm run edificio"
+/public/js/edificio.js
+
 # misc
 .DS_Store
 *.pem
