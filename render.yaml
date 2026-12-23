@@ -1,0 +1,18 @@
+# Receta de la API para Render. Referencia: https://render.com/docs/blueprint-spec
+services:
+  - type: web
+    name: tallyguard-api
+    runtime: docker
+    plan: free
+    region: oregon
+    branch: main
+    rootDir: backend
+    healthCheckPath: /health
+    # Publica solo si pasaron las pruebas de GitHub Actions.
+    autoDeployTrigger: checksPass
+    envVars:
+      # Render las pide una sola vez, al crear el servicio.
+      - key: TALLYGUARD_MODELO_URL
+        sync: false
+      - key: TALLYGUARD_MODELO_SHA256
+        sync: false
