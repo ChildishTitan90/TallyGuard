@@ -59,7 +59,20 @@ La regla de diseño más importante: **el LLM no calcula nada.** Enruta, valida 
 lenguaje de negocio. Toda probabilidad y todo monto sale de un modelo versionado o de una fórmula
 auditable.
 
-## Así se pretende que funcione
+## La página en acción
+
+<div align="center">
+<img src="docs/assets/demo-pagina.gif" alt="Recorrido por la página real: el edificio de TallyGuard en la Ciudad de México, la recepción con Guard y Tally, la bandeja de fraude con el score de E32, Guard respondiendo con sus pasos y las reglas F-1 y F-4, y el cierre con las dos mascotas" width="100%"/>
+</div>
+
+Grabación de la página real, con subtítulos. El video completo con narración (83 s) está en
+[`docs/assets/demo-pagina.mp4`](docs/assets/demo-pagina.mp4).
+
+- **Fraude es real:** las alertas, el score y las razones salen del modelo E32 con compras sintéticas.
+- **Crédito es de ejemplo:** sus casos siguen un guion mientras el equipo termina el modelo, y la página lo dice.
+- La voz se generó con ElevenLabs a partir de un guion escrito por el equipo.
+
+## Diseño del agente (maqueta)
 
 > [!CAUTION]
 > **Maqueta.** La animación muestra el diseño objetivo, no la app real ni resultados reales. Los valores
