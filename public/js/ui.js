@@ -54,7 +54,7 @@ export function aviso(texto, deshacer) {
 export function grafica(svg, dibuja) { let w = 0; const ro = new ResizeObserver(() => { if (!svg.isConnected) return ro.disconnect(); if (svg.clientWidth !== w) { w = svg.clientWidth; dibuja(); } }); ro.observe(svg); w = svg.clientWidth; dibuja(); }
 
 /* ---------- anillo: la parte llena es la probabilidad del caso, de 0 a 1 ---------- */
-const riesgo = id => { const a = ALERTAS.find(x => x.id === id); if (a) return a.score; const s = SOLICITUDES.find(x => x.id === id); return s ? evaluar(s, s.monto).p : 0; };
+const riesgo = id => { if (typeof id === 'number') return id; const a = ALERTAS.find(x => x.id === id); if (a) return a.score; const s = SOLICITUDES.find(x => x.id === id); return s ? evaluar(s, s.monto).p : 0; };
 export const anillo = (id, t = 40) => { const p = riesgo(id), g = t > 90, w = g ? 9 : 14; return `<svg class="anillo" width="${t}" height="${t}" viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="42" stroke-width="${w}"/><circle class="a" cx="50" cy="50" r="42" stroke-width="${w}" pathLength="1" stroke-dasharray="${p.toFixed(4)} 1" transform="rotate(-90 50 50)"/>${g ? `<text x="50" y="58" text-anchor="middle">${p.toFixed(3)}</text>` : ''}</svg>`; };
 /* El agente dentro de su cuarto. El dibujo ya trae el primer cuadro del clip, así que siempre se ve algo aunque el video no cargue.
    La caja que lo contiene lleva la clase "cuarto" y decide el encuadre con --fx, --px y --z. */
