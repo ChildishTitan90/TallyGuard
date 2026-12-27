@@ -11,6 +11,7 @@ import joblib
 import pandas as pd
 from pydantic import BaseModel
 
+from api.agente import crear_rutas
 from schemas import ResultadoFraude, Score, TransaccionFraude
 
 
@@ -78,3 +79,6 @@ def predecir(transaccion: TransaccionFraude, request: Request) -> ResultadoFraud
         umbral=ficha.umbral,
         alerta=score >= ficha.umbral,
     )
+
+
+app.include_router(crear_rutas())
