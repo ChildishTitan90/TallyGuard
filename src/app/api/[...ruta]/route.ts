@@ -21,7 +21,11 @@ async function reenviar(request: Request, { params }: RouteContext<"/api/[...rut
     });
     return new Response(respuesta.body, {
       status: respuesta.status,
-      headers: { "content-type": respuesta.headers.get("content-type") ?? "application/json" },
+      headers: {
+        "content-type": respuesta.headers.get("content-type") ?? "application/json",
+        // El agente manda "no-transform" para que sus pasos lleguen uno por uno.
+        "cache-control": respuesta.headers.get("cache-control") ?? "no-store",
+      },
     });
   } catch (error) {
     console.error("La API no respondió:", error);
