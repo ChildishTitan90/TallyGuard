@@ -72,27 +72,20 @@ Grabación de la página real, con subtítulos. El video completo con narración
 - **Crédito es de ejemplo:** sus casos siguen un guion mientras el equipo termina el modelo, y la página lo dice.
 - La voz se generó con ElevenLabs.
 
-## Diseño del agente (maqueta)
-
-> [!CAUTION]
-> **Maqueta.** La animación muestra el diseño objetivo, no la app real ni resultados reales. Los valores
-> de PD, monto y pérdida saldrán de los modelos de `modelo-v1` y de las
-> [políticas v0](backend/politicas/politicas_v0.md).
+## Cómo trabaja el agente
 
 <div align="center">
-<img src="docs/assets/demo-agente.gif" alt="Maqueta animada: el analista pregunta si aprueba un crédito; el agente decide qué necesita, llama al modelo de crédito y a la fórmula de monto seguro, busca en las 16 reglas del reglamento por palabras exactas y por significado, un reranker deja C-5, C-4 y C-3, verifica la cita y responde con una contraoferta citando C-5 y C-3" width="100%"/>
+<img src="docs/assets/agente-guard.gif" alt="Guard, el mapache que atiende fraude, responde en la página real por qué se marcó la compra TXN-00099804: revisa el tema, llama al modelo de fraude, busca en el reglamento, verifica las citas y contesta con un score de 0.369 y las reglas F-1 y F-4" width="100%"/>
 </div>
 
-Qué se ve en la demo (38 s, [video en MP4](docs/assets/demo-agente.mp4)):
+Grabado en la página real, a 1.5 veces la velocidad. Cada paso aparece mientras ocurre:
 
-1. El analista pregunta y el **agente es llamado** (panel derecho: el grafo de LangGraph se va encendiendo).
-2. **Decide** qué necesita y llama a dos **herramientas**: el modelo de crédito y la fórmula de monto seguro.
-3. **Busca en el reglamento**: las 16 reglas aparecen, se marcan las que coinciden por palabras exactas
-   y por significado, se juntan con RRF y el **reranker** deja las 3 más útiles.
-4. **Verifica** que la regla citada salió en la búsqueda y **responde** con la cita. Los valores
-   aparecen como espacios que llenará cada herramienta, porque todavía no hay modelo entrenado.
+1. **Decide** qué necesita: un folio, una regla del reglamento o avisar que está fuera de tema.
+2. **Llama al modelo** E32, que devuelve el score de la compra y las razones. El agente no calcula nada.
+3. **Busca en el reglamento** las reglas que aplican.
+4. **Verifica** sus citas y responde. Si no hay una regla que lo respalde, dice que no sabe.
 
-El código de la animación está en [`demo/agente/`](demo/agente/).
+Los folios de crédito todavía siguen un guion de ejemplo, porque falta el modelo de crédito.
 
 ## Arquitectura
 
@@ -110,7 +103,7 @@ flowchart LR
     AG -->|"evaluar_riesgo_fraude()"| F[Modelo de fraude]
     AG -->|"evaluar_solicitud_credito()"| PD[Modelo PD]
     AG -->|"simular_contraoferta_credito()"| EL[Monto seguro<br/>PD × LGD × monto]
-    AG -->|"consultar_politica_bancaria()"| RAG[(PostgreSQL + pgvector<br/>búsqueda híbrida + reranker)]
+    AG -->|"consultar_politica_bancaria()"| RAG[(PostgreSQL + pgvector<br/>búsqueda con cita)]
 
     PD --> EL
     REL[[Release modelo-vX<br/>tallyguard-models]] -.-> F
@@ -131,20 +124,21 @@ flowchart LR
 ### Cómo busca en el reglamento
 
 <div align="center">
-<img src="docs/assets/rag-pipeline.svg" alt="Animación del diseño objetivo: la pregunta se busca por palabras exactas y por significado, las listas se juntan con RRF, un reranker deja 3 reglas, el agente responde y un verificador revisa la cita" width="100%"/>
+<img src="docs/assets/rag-pipeline.svg" alt="Animación: la pregunta se busca por palabras exactas en 16 reglas, quedan las 3 mejores, Guard o Tally responden y un verificador revisa la cita. La búsqueda por significado está construida pero apagada, y el reranker está planeado" width="100%"/>
 </div>
 
-En vez de GraphRAG (pensado para miles de documentos conectados), el RAG de TallyGuard usa seis
-mejoras que caben en PostgreSQL + pgvector + LangGraph. Detalle en [`docs/rag.md`](docs/rag.md).
+Hoy la API busca por palabras exactas porque acertó más en el [examen de 15 preguntas](reports/eval_rag.md)
+y gasta menos memoria. El detalle y las razones están en [`docs/rag.md`](docs/rag.md).
 
-| Mejora | Qué resuelve |
-|---|---|
-| Chunks con contexto | Cada pedazo del reglamento sabe de qué sección y regla viene. |
-| Búsqueda híbrida (texto completo + vectores, fusión RRF) | Encuentra siglas exactas ("LGD", "C-4") y preguntas dichas con otras palabras. |
-| Reranker | Deja solo las 3 reglas más útiles antes de responder. |
-| RAG agéntico con LangGraph | Decide si buscar, reformula si no encontró y verifica su cita. |
-| Citas obligatorias | Cada respuesta muestra la regla exacta que usó. |
-| Evaluación del RAG | 25 preguntas miden aciertos de búsqueda, fidelidad y "no sé" correcto. |
+| Pieza | Qué resuelve | Estado |
+|---|---|:---:|
+| Reglas con contexto | Cada pedazo del reglamento sabe de qué sección y regla viene. | Hecho |
+| Búsqueda por palabras | Encuentra siglas exactas ("LGD", "C-4"). | Hecho |
+| Búsqueda por significado, unida con RRF | Encuentra preguntas dichas con otras palabras. | Hecha, apagada |
+| Reranker | Reordena los resultados antes de responder. | Planeado |
+| Agente con LangGraph | Decide si buscar y verifica su cita. Con Gemini también prueba otras palabras. | Hecho |
+| Citas obligatorias | Cada respuesta muestra la regla exacta que usó. | Hecho |
+| Examen del agente | Mide si encuentra la regla y si dice "no sé" cuando toca. | 15 de 25 preguntas |
 
 ## Capacidades
 
@@ -164,19 +158,19 @@ mejoras que caben en PostgreSQL + pgvector + LangGraph. Detalle en [`docs/rag.md
 | | Contraofertas *what-if* (monto, plazo) | Planeado |
 | **Explicabilidad** | SHAP por predicción sobre E32 completo ([decisión](docs/explicacion-fraude.md)); SHAP global y crédito, planeados | Fraude hecho |
 | **MLOps** | Seguimiento de experimentos y registro de modelos con MLflow | Planeado |
-| **Agente** | Agente en LangGraph con 4 herramientas tipadas | Planeado |
-| | RAG sobre políticas: chunks con contexto y búsqueda híbrida (texto completo + pgvector, RRF) | Planeado |
+| **Agente** | Agente en LangGraph con fraude y reglamento; faltan las 2 herramientas de crédito | En progreso |
+| | RAG sobre políticas: chunks con contexto y búsqueda híbrida (la API usa solo palabras) | Hecho |
 | | Reranker multilingüe (`bge-reranker-v2-m3`) | Planeado |
-| | RAG agéntico: decide buscar, reformula y verifica la cita | Planeado |
-| | Citas obligatorias: ID de regla y versión en cada respuesta | Planeado |
-| | Evaluación del RAG: recall@3, MRR, fidelidad, comparando 3 configuraciones | Planeado |
+| | RAG agéntico: decide buscar, reformula y verifica la cita | Hecho |
+| | Citas obligatorias: ID de regla y versión en cada respuesta | Hecho |
+| | Evaluación del RAG: recall@3, MRR, fidelidad, comparando 3 configuraciones | En progreso |
 | | Set de evaluación: el agente nunca inventa montos ni probabilidades | Planeado |
 | **Ingeniería** | Pruebas de la API con `unittest` | Hecho |
 | | CI en GitHub Actions: página, API y contenedores | Hecho |
 | | API de fraude con FastAPI | Hecho |
 | | Contenedores Docker de la página y la API | Hecho |
 | | Página en Vercel y API en Render | Preparado |
-| | Video corto de demostración | Planeado |
+| | [Video corto de demostración](docs/assets/demo-pagina.mp4) | Hecho |
 
 ## Cómo se calcula el monto seguro
 
@@ -335,7 +329,7 @@ TallyGuard/
 ├── src/app/            Next.js: puente hacia la API y vistas nuevas
 ├── backend/            API de Python, políticas y pruebas
 ├── docs/               arquitectura, planteamiento, RAG y despliegue
-├── demo/agente/        animación del agente
+├── demo/agente/        primera maqueta animada del agente
 ├── .github/workflows/  pruebas automáticas
 ├── compose.yaml        página y API juntas en tu computadora
 └── render.yaml         receta de la API para Render
@@ -353,7 +347,7 @@ TallyGuard/
 | Página | Next.js, Three.js | Prototipo |
 | Servicio | FastAPI, Docker | Hecho |
 | Publicación | Vercel, Render | Preparado |
-| Agente y RAG | LangGraph, pgvector, búsqueda de texto completo de PostgreSQL, reranker `bge-reranker-v2-m3` | Planeado |
+| Agente y RAG | LangGraph, pgvector, búsqueda de texto completo de PostgreSQL, reranker `bge-reranker-v2-m3` (planeado) | En progreso |
 | Opcionales | Optuna | Planeado · opcional |
 
 ## Equipo y créditos
