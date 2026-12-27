@@ -2,16 +2,16 @@
 // Si la API no responde se dice; los casos de ejemplo solo salen cuando la persona los pide.
 import { ALERTAS, POR_HORA, UMBRAL, mxn } from './datos.js';
 
-const usd = n => 'US$' + Number(n).toLocaleString('es-MX', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+export const usd = n => 'US$' + Number(n).toLocaleString('es-MX', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 const num = n => Number(n).toLocaleString('es-MX', { maximumFractionDigits: 1 });
-const GIRO = { 'Gas Station': 'Gasolinera', 'Restaurant & Dining': 'Restaurante', 'Home Improvement': 'Mejoras para el hogar', 'Hotel & Lodging': 'Hotel', 'Travel & Airlines': 'Viajes y aerolíneas', 'Grocery & Supermarket': 'Supermercado', 'Online Retail': 'Tienda en línea', 'Entertainment & Streaming': 'Entretenimiento', 'Clothing & Apparel': 'Ropa', Education: 'Educación', 'Financial Services': 'Servicios financieros', 'Electronics & Technology': 'Electrónica', 'Healthcare & Pharmacy': 'Salud y farmacia', 'Auto & Transportation': 'Autos y transporte', 'Utilities & Telecom': 'Luz, agua y telefonía' };
-const PAIS = { UAE: 'Emiratos Árabes Unidos', USA: 'Estados Unidos', Netherlands: 'Países Bajos', UK: 'Reino Unido', Italy: 'Italia', 'South Africa': 'Sudáfrica', France: 'Francia', Spain: 'España', Germany: 'Alemania', Romania: 'Rumania', Brazil: 'Brasil', Russia: 'Rusia', Canada: 'Canadá', Mexico: 'México', Japan: 'Japón', 'South Korea': 'Corea del Sur' };
-const CANAL = { 'In-store': 'En tienda', Online: 'En línea', 'Mobile App': 'Aplicación', ATM: 'Cajero' };
+export const GIRO = { 'Gas Station': 'Gasolinera', 'Restaurant & Dining': 'Restaurante', 'Home Improvement': 'Mejoras para el hogar', 'Hotel & Lodging': 'Hotel', 'Travel & Airlines': 'Viajes y aerolíneas', 'Grocery & Supermarket': 'Supermercado', 'Online Retail': 'Tienda en línea', 'Entertainment & Streaming': 'Entretenimiento', 'Clothing & Apparel': 'Ropa', Education: 'Educación', 'Financial Services': 'Servicios financieros', 'Electronics & Technology': 'Electrónica', 'Healthcare & Pharmacy': 'Salud y farmacia', 'Auto & Transportation': 'Autos y transporte', 'Utilities & Telecom': 'Luz, agua y telefonía' };
+export const PAIS = { UAE: 'Emiratos Árabes Unidos', USA: 'Estados Unidos', Netherlands: 'Países Bajos', UK: 'Reino Unido', Italy: 'Italia', 'South Africa': 'Sudáfrica', France: 'Francia', Spain: 'España', Germany: 'Alemania', Romania: 'Rumania', Brazil: 'Brasil', Russia: 'Rusia', Canada: 'Canadá', Mexico: 'México', Japan: 'Japón', 'South Korea': 'Corea del Sur' };
+export const CANAL = { 'In-store': 'En tienda', Online: 'En línea', 'Mobile App': 'Aplicación', ATM: 'Cajero' };
 const APARATO = { ATM: 'Cajero', Mobile: 'Celular', 'POS Terminal': 'Terminal', Desktop: 'Computadora' };
 const DIA = { Monday: 'lunes', Tuesday: 'martes', Wednesday: 'miércoles', Thursday: 'jueves', Friday: 'viernes', Saturday: 'sábado', Sunday: 'domingo' };
 const de = t => v => t[v] ?? v, siNo = v => v ? 'sí' : 'no', km = v => `${num(v)} km`, dias = v => `${num(v)} ${v === 1 ? 'día' : 'días'}`, igual = v => String(v);
 // Cada variable del modelo: cómo se llama en la página y cómo se escribe su valor.
-const VARIABLE = {
+export const VARIABLE = {
   transaction_amount: ['Monto', usd], merchant_category: ['Giro del comercio', de(GIRO)], merchant_country: ['País del comercio', de(PAIS)],
   transaction_hour: ['Hora de la compra', v => `${v}:00`], transaction_day_of_week: ['Día de la semana', de(DIA)], card_present: ['Tarjeta presente', siNo],
   customer_age: ['Edad del cliente', v => `${v} años`], customer_gender: ['Género del cliente', de({ Male: 'hombre', Female: 'mujer', Other: 'otro' })], customer_state: ['Estado del cliente', igual],
@@ -35,8 +35,8 @@ export const fechaLarga = () => new Date(`${bandeja.dia.fecha}T12:00`).toLocaleD
 // Alertas en bloques de cuatro horas.
 export const porHora = () => bandeja.modo === 'ejemplo' ? POR_HORA : [0, 4, 8, 12, 16, 20].map(h => [String(h).padStart(2, '0'), bandeja.reales.filter(a => Math.floor(+a.hora.slice(0, 2) / 4) * 4 === h).length]);
 
-const pide = async ruta => {
-  const r = await fetch(`/api/${ruta}`);
+export const pide = async (ruta, opciones) => {
+  const r = await fetch(`/api/${ruta}`, opciones);
   if (!r.ok) throw new Error(`La API respondió ${r.status} en ${ruta}`);
   return r.json();
 };

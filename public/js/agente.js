@@ -42,7 +42,7 @@ async function* enVivo(p) {
         const e = JSON.parse(x.replace(/^data: /, ''));
         if (e.tipo === 'paso') yield e;
         else if (e.tipo === 'error') { yield falla(e.detalle); return; }
-        else { yield { final: { q: e.agente, html: md(e.respuesta), c: e.citas.map(c => c.regla_id), rel: e.relacionadas.map(c => c.regla_id), redactor: e.redactor, literal: e.desenlace === 'respondida' && !e.redactor && !e.folio, ir: e.folio && ['#fraude', e.folio, 'Abrir el caso'] } }; return; }
+        else { yield { final: { q: e.agente, html: md(e.respuesta), c: e.citas.map(c => c.regla_id), /* TXN-9 son compras simuladas: no están en la bandeja. */ rel: e.relacionadas.map(c => c.regla_id), redactor: e.redactor, literal: e.desenlace === 'respondida' && !e.redactor && !e.folio, ir: e.folio && !e.folio.startsWith('TXN-9') && ['#fraude', e.folio, 'Abrir el caso'] } }; return; }
       }
     }
   } catch (error) { console.error('Se cortó la respuesta del agente:', error); }

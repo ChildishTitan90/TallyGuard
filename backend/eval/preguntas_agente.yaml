@@ -34,7 +34,7 @@
   pregunta: "¿Cuándo pasa una compra a revisión de un analista?"
   reglas_esperadas: ["F-1"]
   desenlace: respondida
-  respuesta_esperada: "Cuando el score está entre umbral_revision y umbral_bloqueo."
+  respuesta_esperada: "Cuando el score está entre 0.020 (umbral_revision) y 0.325 (umbral_bloqueo)."
 - id: q08
   pregunta: "¿Por qué no usamos 0.5 como límite para marcar un fraude?"
   reglas_esperadas: ["F-2"]

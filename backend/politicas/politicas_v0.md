@@ -2,7 +2,7 @@
 
 > [!IMPORTANT]
 > **Banco ficticio, uso académico.** Este documento es el reglamento inventado que usa el agente
-> de TallyGuard. No es una política bancaria real. Los valores de los umbrales todavía **no están
+> de TallyGuard. No es una política bancaria real. Los valores de crédito todavía **no están
 > fijados**: cada uno dice quién lo fija y cuándo. No escribas números aquí sin una fuente.
 
 | Campo | Valor |
@@ -123,6 +123,23 @@ Un bloqueo de F-1 es temporal. Solo un analista puede volverlo definitivo.
 Toda transacción en zona *Revisar* o *Bloquear* muestra los factores que más movieron el score
 (SHAP). Si la explicación no está disponible, se dice en la respuesta.
 
+### F-5 · Límite de crédito disponible
+
+Una compra se rechaza si su monto es mayor que lo que le queda disponible al cliente:
+
+```text
+disponible = límite de crédito − compras aprobadas o en revisión del mes
+```
+
+- Lo que está en revisión aparta su dinero hasta que se resuelve.
+- Se supone que el cliente paga todo cada mes.
+- Si además el score llega a `umbral_bloqueo`, gana el bloqueo de F-1.
+
+### F-6 · Una compra se cobra una sola vez
+
+Cada compra trae la referencia de la terminal. Si llega otra vez con la misma referencia, se repite la
+primera respuesta y no se cobra de nuevo. Si la referencia ya se usó con otros datos, se rechaza el envío.
+
 ---
 
 ## 3. Reglas del agente (anti-invención)
@@ -154,7 +171,7 @@ Si la pregunta no es de fraude ni de crédito, el agente responde que no está d
 
 ## Parámetros
 
-Todos los valores están **pendientes**. Se llenan solo con una fuente (corrida de MLflow, script o
+Los de fraude ya tienen valor; los de crédito están **pendientes**. Se llenan solo con una fuente (corrida de MLflow, script o
 acuerdo del equipo anotado en Jira).
 
 | Parámetro | Regla | Qué es | Valor | Quién lo fija | Cuándo |
@@ -164,10 +181,10 @@ acuerdo del equipo anotado en Jira).
 | `monto_minimo` | C-4 | Monto más bajo que se ofrece | pendiente | Equipo, con el rango de Lending Club | Con la muestra de crédito |
 | `paso_busqueda` | C-4 | Tamaño del paso al buscar el monto seguro | pendiente | Quien programa `monto_seguro` | Con la muestra de crédito |
 | `lgd` | C-7 | Pérdida dado el impago | pendiente | Equipo, con recuperaciones de Lending Club o supuesto | Antes de `modelo-v1` |
-| `umbral_revision` | F-1 | Score desde el que se revisa | pendiente | Elegido por costo (F-2) | Con el primer clasificador de fraude |
-| `umbral_bloqueo` | F-1 | Score desde el que se bloquea | pendiente | Elegido por costo (F-2) | Con el primer clasificador de fraude |
-| `costo_fraude_perdido` | F-2 | Costo de no detectar un fraude | pendiente | Equipo (supuesto de negocio) | Con el primer clasificador de fraude |
-| `costo_cliente_bloqueado` | F-2 | Costo de bloquear a un cliente legítimo | pendiente | Equipo (supuesto de negocio) | Con el primer clasificador de fraude |
+| `umbral_revision` | F-1 | Score desde el que se revisa | 0.020 | Elegido por costo (F-2) | Notebook `TG54_revision_umbrales` |
+| `umbral_bloqueo` | F-1 | Score desde el que se bloquea | 0.325 | Elegido por costo (F-2) | [`docs/autorizacion.md`](../../docs/autorizacion.md) |
+| `costo_fraude_perdido` | F-2 | Costo de no detectar un fraude | lo que se perdió en cada caso, unos 2,600 MXN | Equipo (supuesto de negocio) | Dato del dataset, a 19.92 MXN por dólar |
+| `costo_cliente_bloqueado` | F-2 | Costo de bloquear a un cliente legítimo | 200 MXN | Equipo (supuesto de negocio) | Supuesto por confirmar |
 
 ## Cómo se usa en el código
 
@@ -200,3 +217,4 @@ El diseño completo está en [`docs/rag.md`](../../docs/rag.md).
 |---|---|---|
 | v0 | 10 dic 2026 | Primer borrador: reglas de crédito, fraude y agente. Umbrales pendientes. |
 | v0 | 10 dic 2026 | Sin cambios en las reglas. Se documenta cómo se corta y se busca (chunks con contexto, búsqueda híbrida, cita verificada). |
+| v0 | 27 dic 2026 | Se agregan F-5 (límite) y F-6 (cobro único). Los parámetros de fraude ya tienen valor. |

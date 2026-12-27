@@ -57,6 +57,16 @@ export const REGLAS = [
   "cuerpo": "Toda transacción en zona *Revisar* o *Bloquear* muestra los factores que más movieron el score\n(SHAP). Si la explicación no está disponible, se dice en la respuesta."
  },
  {
+  "id": "F-5",
+  "titulo": "Límite de crédito disponible",
+  "cuerpo": "Una compra se rechaza si su monto es mayor que lo que le queda disponible al cliente:\n\n```text\ndisponible = límite de crédito − compras aprobadas o en revisión del mes\n```\n\n- Lo que está en revisión aparta su dinero hasta que se resuelve.\n- Se supone que el cliente paga todo cada mes.\n- Si además el score llega a `umbral_bloqueo`, gana el bloqueo de F-1."
+ },
+ {
+  "id": "F-6",
+  "titulo": "Una compra se cobra una sola vez",
+  "cuerpo": "Cada compra trae la referencia de la terminal. Si llega otra vez con la misma referencia, se repite la\nprimera respuesta y no se cobra de nuevo. Si la referencia ya se usó con otros datos, se rechaza el envío."
+ },
+ {
   "id": "A-1",
   "titulo": "El agente no calcula",
   "cuerpo": "Toda probabilidad, monto o pérdida sale de una herramienta (modelo o fórmula). El agente solo\nrepite el valor que la herramienta devolvió."
@@ -122,29 +132,33 @@ export const PARAMETROS = [
   "nombre": "umbral_revision",
   "regla": "F-1",
   "que": "Score desde el que se revisa",
+  "valor": "0.020",
   "quien": "Elegido por costo (F-2)",
-  "cuando": "Con el primer clasificador de fraude"
+  "cuando": "Notebook `TG54_revision_umbrales`"
  },
  {
   "nombre": "umbral_bloqueo",
   "regla": "F-1",
   "que": "Score desde el que se bloquea",
+  "valor": "0.325",
   "quien": "Elegido por costo (F-2)",
-  "cuando": "Con el primer clasificador de fraude"
+  "cuando": "`docs/autorizacion.md`"
  },
  {
   "nombre": "costo_fraude_perdido",
   "regla": "F-2",
   "que": "Costo de no detectar un fraude",
+  "valor": "lo que se perdió en cada caso, unos 2,600 MXN",
   "quien": "Equipo (supuesto de negocio)",
-  "cuando": "Con el primer clasificador de fraude"
+  "cuando": "Dato del dataset, a 19.92 MXN por dólar"
  },
  {
   "nombre": "costo_cliente_bloqueado",
   "regla": "F-2",
   "que": "Costo de bloquear a un cliente legítimo",
+  "valor": "200 MXN",
   "quien": "Equipo (supuesto de negocio)",
-  "cuando": "Con el primer clasificador de fraude"
+  "cuando": "Supuesto por confirmar"
  }
 ];
 // Fuente: tallyguard-models/reports/resultados_experimentos.csv [id, modelo, AP, ROC-AUC, fraudes detectados con 1,654 alertas]

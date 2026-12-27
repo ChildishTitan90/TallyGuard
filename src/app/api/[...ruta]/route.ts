@@ -33,4 +33,4 @@ async function reenviar(request: Request, { params }: RouteContext<"/api/[...rut
   }
 }
 
-export { reenviar as GET, reenviar as POST };
+export { reenviar as GET, reenviar as POST, reenviar as DELETE };

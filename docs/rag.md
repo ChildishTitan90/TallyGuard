@@ -17,7 +17,7 @@ antes de responder, el agente busca en el reglamento del banco
 ## Por qué no usamos GraphRAG
 
 GraphRAG arma un grafo de relaciones entre personas, empresas o eventos. Sirve cuando hay miles de
-documentos conectados. Nuestro reglamento es **un solo documento** con 16 reglas, así que el
+documentos conectados. Nuestro reglamento es **un solo documento** con 18 reglas, así que el
 grafo costaría semanas y casi no mejoraría las respuestas. En su lugar usamos seis mejoras que
 caben en el stack que ya tenemos (PostgreSQL + pgvector + LangGraph).
 

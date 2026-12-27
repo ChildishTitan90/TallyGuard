@@ -7,16 +7,22 @@ from agente.redactor import Borrador
 from rag import vectores
 from rag.buscar import buscar, fusionar, por_id
 from rag.indexar import indexar
-from rag.reglamento import leer_reglas
+from rag.reglamento import leer_reglas, leer_valor
 
 
 class PruebasReglamento(unittest.TestCase):
     def test_hay_un_pedazo_por_regla_con_su_contexto(self):
         reglas = {r.regla_id: r for r in leer_reglas()}
-        self.assertEqual(len(reglas), 16)
+        self.assertEqual(len(reglas), 18)
         self.assertTrue(reglas["C-2"].texto.startswith("[Políticas v0 · 1. Reglas de crédito · C-2 · PD máxima]"))
-        self.assertIn("umbral_bloqueo (Score desde el que se bloquea): pendiente", reglas["F-1"].texto)
+        self.assertIn("umbral_bloqueo (Score desde el que se bloquea): 0.325", reglas["F-1"].texto)
+        self.assertIn("pd_maxima (PD más alta que se acepta): pendiente", reglas["C-2"].texto)
         self.assertFalse(any("---" in r.cuerpo.splitlines()[-1] for r in reglas.values()))
+
+    def test_no_se_decide_con_un_parametro_pendiente(self):
+        self.assertEqual(leer_valor("umbral_bloqueo"), 0.325)
+        with self.assertRaises(ValueError):
+            leer_valor("pd_maxima")
 
     def test_rrf_premia_a_la_regla_que_sale_en_las_dos_listas(self):
         self.assertEqual(fusionar([["C-1", "C-4"], ["F-1", "C-4"]])[0], "C-4")
@@ -50,7 +56,7 @@ class PruebasBusqueda(unittest.TestCase):
         indexar()
 
     def test_indexar_dos_veces_no_duplica(self):
-        self.assertEqual(indexar(), 16)
+        self.assertEqual(indexar(), 18)
         ids = [r.regla_id for r in leer_reglas()]
         self.assertEqual([r.regla_id for r in por_id(ids)], ids)
 

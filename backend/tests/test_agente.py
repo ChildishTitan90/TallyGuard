@@ -51,10 +51,10 @@ class PruebasAgente(unittest.TestCase):
         self.assertEqual((self.citas(final), final["desenlace"], final["redactor"]), (["F-3"], "respondida", None))
         self.assertEqual([p["estado"] for p in self.pasos], ["inicio", "fin"] * 3)
 
-    def test_el_texto_de_la_regla_dice_que_el_umbral_sigue_pendiente(self):
+    def test_el_texto_de_la_regla_trae_el_umbral(self):
         self.buscar.return_value = [REGLAS["F-1"]]
         final = self.preguntar("¿Cuál es el umbral de bloqueo?")
-        self.assertIn("umbral_bloqueo (Score desde el que se bloquea): pendiente", final["respuesta"])
+        self.assertIn("umbral_bloqueo (Score desde el que se bloquea): 0.325", final["respuesta"])
 
     def test_corrige_una_cita_inventada(self):
         self.redactor.redactar.side_effect = [borrador("Lo dice C-9.", ["C-9"]), borrador()]

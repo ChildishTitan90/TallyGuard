@@ -43,14 +43,18 @@ CREATE INDEX IF NOT EXISTS politicas_chunks_tsv ON politicas_chunks USING gin (t
 """
 
 
-def conectar(crear: bool = False) -> psycopg.Connection:
+def abrir() -> psycopg.Connection:
     url = os.environ.get("DATABASE_URL")
     if not url:
         raise SinBase("Falta DATABASE_URL con la dirección de PostgreSQL.")
     try:
-        con = psycopg.connect(url, connect_timeout=5, row_factory=dict_row)
+        return psycopg.connect(url, connect_timeout=5, row_factory=dict_row)
     except psycopg.OperationalError as error:
         raise SinBase("PostgreSQL no responde.") from error
+
+
+def conectar(crear: bool = False) -> psycopg.Connection:
+    con = abrir()
     try:
         if crear:
             con.execute(ESQUEMA)

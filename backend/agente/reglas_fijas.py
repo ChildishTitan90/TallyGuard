@@ -4,6 +4,7 @@ import re
 
 from agente.contrato import EvaluacionFraude
 from agente.redactor import Borrador, Decision
+from historial.decision import UMBRAL_BLOQUEO
 
 
 FOLIO_FRAUDE = re.compile(r"\b(?:TXN-\d{8}|T-\d{5})\b", re.IGNORECASE)
@@ -48,18 +49,23 @@ def decidir(pregunta: str) -> Decision:
 
 
 def explicar_fraude(e: EvaluacionFraude) -> Borrador:
-    """Aplica F-1 con el umbral de la ficha del modelo. El de bloqueo sigue pendiente en v0."""
+    """Aplica F-1: el umbral de revisión viene de la ficha del modelo y el de bloqueo, del reglamento."""
     if not e.alerta:
         texto = (f"El modelo {e.modelo} le dio a {e.folio} un score de {e.score:.3f}, menor que el umbral de "
                  f"revisión ({e.umbral:.3f}). La transacción sigue normal.")
         return Borrador(hay_respuesta=True, respuesta=texto, citas=["F-1"])
-    texto = (f"El modelo {e.modelo} le dio a {e.folio} un score de {e.score:.3f}, que alcanza el umbral de "
-             f"revisión ({e.umbral:.3f}). La debe ver un analista antes de seguir. ")
+    bloqueo = e.score >= UMBRAL_BLOQUEO
+    if bloqueo:
+        texto = (f"El modelo {e.modelo} le dio a {e.folio} un score de {e.score:.3f}, que alcanza el umbral de "
+                 f"bloqueo ({UMBRAL_BLOQUEO:.3f}). El bloqueo es temporal y solo un analista puede volverlo definitivo. ")
+    else:
+        texto = (f"El modelo {e.modelo} le dio a {e.folio} un score de {e.score:.3f}, que alcanza el umbral de "
+                 f"revisión ({e.umbral:.3f}). La debe ver un analista antes de seguir. ")
     if e.factores:
         texto += "Lo que más subió el score fue: " + ", ".join(f"{f.nombre} ({f.valor})" for f in e.factores[:3]) + "."
     else:
         texto += "La explicación de los factores no está disponible."
-    return Borrador(hay_respuesta=True, respuesta=texto, citas=["F-1", "F-4"])
+    return Borrador(hay_respuesta=True, respuesta=texto, citas=["F-1", *(["F-3"] if bloqueo else []), "F-4"])
 
 
 def problemas(borrador: Borrador, permitidas: set[str], evidencia: str) -> str | None:

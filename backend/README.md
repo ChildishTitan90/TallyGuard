@@ -30,6 +30,23 @@ Invoke-RestMethod http://127.0.0.1:8000/transacciones/TXN-00099804/explicacion
 
 Las compras están en `casos/`, sin las columnas que dicen si fueron fraude. Para usar otro día está `scripts/extraer_dia.py`. El porqué de cada decisión está en [`docs/explicacion-fraude.md`](../docs/explicacion-fraude.md).
 
+## Compras nuevas con pocos datos
+
+`POST /compras` recibe lo que manda una terminal y completa las 35 variables con el perfil y el historial del cliente. Necesita PostgreSQL.
+
+```powershell
+uv run --locked python -m historial.cargar   # guarda 263 clientes y sus compras de 2026
+```
+
+- `GET /clientes` lista los clientes.
+- `POST /compras` recibe `cliente`, `monto`, `giro`, `pais`, `canal` y `fecha_hora`, y según el canal `chip` y `nip`, o `dispositivo` y `navegador`. Devuelve la decisión, el score y de dónde salió cada variable, y guarda la compra. Con `referencia`, reenviarla no la cobra dos veces.
+- `GET /casos` lista lo que espera a un analista y `POST /compras/{folio}/veredicto` recibe `{"fraude": true}` o `false`.
+- `GET /compras/{folio}` devuelve la compra con su bitácora y `GET /operacion`, los totales.
+- `DELETE /simuladas` reinicia la demo. `DELETE /clientes/{cliente}/simuladas` borra las compras simuladas de ese cliente.
+- El folio nuevo (`TXN-9...`) sirve en `/transacciones/{folio}/explicacion` y en el agente.
+
+Nueve variables no coinciden con el dataset y eso baja el desempeño de E32. Las razones y la medición están en [`docs/compra-nueva.md`](../docs/compra-nueva.md). Cómo se decide cada compra está en [`docs/autorizacion.md`](../docs/autorizacion.md).
+
 ## El agente
 
 Contesta preguntas sobre el reglamento con citas y avisa cada paso en vivo. Necesita PostgreSQL con pgvector;

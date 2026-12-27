@@ -57,6 +57,10 @@ class Explicador:
         """Devuelve el score base y cuánto mueve cada variable. Todo suma el score, en log-momios."""
         with self.turno:
             if folio not in self.guardadas:
+                # Una compra nueva puede traer un texto que no hubo ese día, como otro día de la semana.
+                for columna, textos in self.textos.items():
+                    if (valor := fila[columna].iloc[0]) not in textos:
+                        textos.append(valor)
                 r = self.shap(
                     self._a_numeros(fila), max_evals=VUELTAS * (2 * fila.shape[1] + 1), silent=True
                 )

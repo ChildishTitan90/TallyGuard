@@ -341,3 +341,15 @@ dialog .in{padding:24px 28px;display:grid;gap:16px}dialog .c{display:grid;gap:12
  .mal.dentro{isolation:auto;z-index:60}.proc{position:fixed;inset:0;z-index:40;padding:0;background:#fffdf9}.proc-c{max-height:none;border-radius:0;grid-template:auto auto minmax(0,1fr) auto/minmax(0,1fr)}.proc header{padding:12px 14px;gap:10px}.proc header p{display:none}.proc h2{font-size:18px}.guia{display:flex;gap:2px;padding:8px 10px;border-right:0;border-bottom:1px solid #e9e1d3;scrollbar-width:none}.guia li{flex:none}.guia button{white-space:nowrap;font-size:14px;width:auto}.proc header .est-m{display:none}.hoja-p{padding:18px 16px}.dice{gap:12px}.bases{grid-template-columns:1fr 1fr}.part{flex-direction:column;height:300px}.part .c .ico{left:auto;right:14px}.barras div{grid-template-columns:104px minmax(0,1fr) auto}.barras span{font-size:13px;line-height:1.2}.pesos div{grid-template-columns:84px minmax(0,1fr) auto;font-size:14.5px}}
 .quieto .mal *,.quieto .mal *::before,.quieto .mal *::after{animation:none!important;transition:none!important}
 body:has(.tour .abre) .port-nav{color:var(--tinta)!important;--halo:#0000!important}
+/* simular una compra */
+.sim{display:grid;grid-template-columns:372px minmax(0,1fr);gap:36px;align-items:start}.sim form{display:grid;gap:14px}.sim form h2{margin-bottom:-4px}.sim .dos{display:grid;grid-template-columns:1fr 1fr;gap:12px}.sim [hidden]{display:none}
+.sim input[type=number],.sim input[type=datetime-local]{width:100%;min-height:46px;border:1px solid #a9b2c3;border-radius:var(--r);background:#fff;padding:9px 13px;font-size:16px;font-weight:400}
+.sim .marca-c{display:flex;gap:10px;align-items:center;min-height:44px;font-weight:600;font-size:15px}.sim .marca-c input{width:20px;height:20px;accent-color:var(--azul)}
+.orig{display:grid;gap:0 28px;grid-template-columns:repeat(auto-fit,minmax(270px,1fr));margin-top:8px}.orig section{padding:14px 0;border-top:1px solid var(--linea)}.orig h3{font-size:16px}
+.racha{display:grid;margin-top:12px}.racha li{display:grid;grid-template-columns:52px minmax(0,1fr) auto auto;gap:14px;align-items:center;padding:9px 0;border-bottom:1px solid var(--linea)}.racha li:first-child{font-weight:650}
+@media(max-width:1000px){.sim{grid-template-columns:1fr}}@media(max-width:520px){.racha li{grid-template-columns:46px minmax(0,1fr) auto}.racha .est{display:none}}
+/* compras en vivo */
+.ataques{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0 28px;margin-top:22px}.ataques>div{border-top:1px solid var(--linea);padding:14px 0;display:grid;gap:6px;grid-template-rows:auto 1fr auto;justify-items:start}.ataques h3{font-size:16px}.ataques .btn{margin-top:6px}
+.bita{margin-top:10px}.bita li{padding:12px 0;border-bottom:1px solid var(--linea)}.bita p{margin-top:6px}.bita .est,.bita .cita{margin-left:6px}
+.bandeja .d .est{font-size:13px;padding:1px 8px 1px 5px}
+@media(max-width:820px){.ataques{grid-template-columns:1fr}}
