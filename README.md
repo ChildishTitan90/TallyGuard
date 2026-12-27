@@ -1,6 +1,5 @@
 <!--
   Pendientes del README:
-  - Cambiar el badge de CI por el real de GitHub Actions cuando exista .github/workflows/ci.yml.
   - Cambiar el badge de licencia cuando el equipo elija una y se agregue el archivo LICENSE.
   - Agregar el enlace del demo cuando haya un despliegue que funcione.
   - Llenar las tablas de resultados con métricas reales del repo.
@@ -20,7 +19,7 @@ orquestados por un agente con *tool calling* que cita la política del banco ant
 [![Python](https://img.shields.io/badge/Python-3.12-3776AB?logo=python&logoColor=white)](https://www.python.org/)
 [![uv](https://img.shields.io/badge/deps-uv-DE5FE9?logo=astral&logoColor=white)](https://docs.astral.sh/uv/)
 [![scikit-learn](https://img.shields.io/badge/scikit--learn-1.9-F7931E?logo=scikitlearn&logoColor=white)](https://scikit-learn.org/)
-[![CI](https://img.shields.io/badge/CI-planeado-lightgrey?logo=githubactions&logoColor=white)](#cronograma)
+[![CI](https://github.com/ChildishTitan90/TallyGuard/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/ChildishTitan90/TallyGuard/actions/workflows/ci.yml)
 [![Ruff](https://img.shields.io/badge/lint-ruff%20(planeado)-lightgrey)](https://docs.astral.sh/ruff/)
 [![Licencia](https://img.shields.io/badge/licencia-por%20definir-lightgrey)](#licencia)
 [![Estado](https://img.shields.io/badge/estado-v1%20en%20construcci%C3%B3n-orange)](#cronograma)
@@ -159,11 +158,11 @@ mejoras que caben en PostgreSQL + pgvector + LangGraph. Detalle en [`docs/rag.md
 | | Citas obligatorias: ID de regla y versión en cada respuesta | Planeado |
 | | Evaluación del RAG: recall@3, MRR, fidelidad, comparando 3 configuraciones | Planeado |
 | | Set de evaluación: el agente nunca inventa montos ni probabilidades | Planeado |
-| **Ingeniería** | Pruebas con `pytest` | Planeado |
-| | CI en GitHub Actions con `ruff` + `pytest` | Planeado |
-| | API con FastAPI | Planeado |
-| | Contenedor Docker | Planeado · opcional |
-| | Demo pública en Hugging Face Spaces | Planeado · opcional |
+| **Ingeniería** | Pruebas de la API con `unittest` | Hecho |
+| | CI en GitHub Actions: página, API y contenedores | Hecho |
+| | API de fraude con FastAPI | Hecho |
+| | Contenedores Docker de la página y la API | Hecho |
+| | Página en Vercel y API en Render | Preparado |
 | | Video corto de demostración | Planeado |
 
 ## Cómo se calcula el monto seguro
@@ -257,8 +256,7 @@ Plan de trabajo hasta la entrega del **26 de enero de 2027**.
 | **7–8** | 20 ene 2027 | Agente en LangGraph y RAG con pgvector, con su set de evaluación | Planeado |
 | **Última** | 26 ene 2027 | Demo desplegado, README final con métricas reales y video corto | Planeado |
 
-Opcionales si el calendario lo permite: Docker, demo en Hugging Face Spaces y búsqueda de
-hiperparámetros con Optuna.
+Opcional si el calendario lo permite: búsqueda de hiperparámetros con Optuna.
 
 ```mermaid
 gantt
@@ -300,69 +298,35 @@ gantt
 
 ## Cómo correrlo
 
-**Requisitos:** Python 3.12 y [`uv`](https://docs.astral.sh/uv/getting-started/installation/).
+Con [Docker Desktop](https://www.docker.com/products/docker-desktop/) y el modelo E32 extraído en
+`backend/artifacts/modelo-v1/`:
 
 ```bash
 git clone https://github.com/ChildishTitan90/TallyGuard.git
 cd TallyGuard
-uv sync --locked
+docker compose up --build
 ```
 
-Comprueba el entorno:
+La página abre en <http://localhost:3000> y la documentación de la API en <http://localhost:8000/docs>.
+Para correrla sin Docker, hacer un cambio o publicarla, sigue [`docs/despliegue.md`](docs/despliegue.md).
 
-```bash
-uv run --locked python -c "import pandas, sklearn, joblib; print('Entorno listo')"
-```
-
-**Datos de fraude.** Descarga los archivos de
-[IEEE-CIS Fraud Detection](https://www.kaggle.com/competitions/ieee-fraud-detection/data) y
-colócalos en `data/raw/` con sus nombres originales:
-
-| Archivo | Uso |
-|---|---|
-| `train_transaction.csv` | Transacciones etiquetadas con `isFraud`. Base de la exploración y de la partición temporal. |
-| `train_identity.csv` | Datos de identidad, se unen por `TransactionID`. |
-| `test_transaction.csv`, `test_identity.csv` | Evaluación de Kaggle. La prueba interna se reserva dentro de `train_transaction.csv`. |
-| `sample_submission.csv` | Plantilla de entrega de la competencia. |
-
-**Datos de crédito.** Pendiente. Se documentará al iniciar el dominio de crédito (Lending Club, préstamos cerrados).
-
-Git ignora los datos originales, los datos procesados y los modelos generados.
-
-<details>
-<summary><b>Próximamente: pruebas, MLflow, API y Docker</b></summary>
-
-Estos comandos se activan cuando existan las piezas correspondientes:
-
-```bash
-uv run pytest                         # pruebas
-uv run ruff check .                   # lint
-uv run mlflow ui                      # experimentos (MLflow)
-uv run uvicorn tallyguard.api:app     # API (FastAPI)
-docker build -t tallyguard .          # contenedor (opcional)
-```
-
-</details>
+Los datos y el entrenamiento están en
+[`tallyguard-models`](https://github.com/ChildishTitan90/tallyguard-models).
 
 ## Estructura del proyecto
 
 ```text
-tallyguard/
-├── data/
-│   ├── raw/          CSV originales (ignorados por git)
-│   ├── processed/    muestras y particiones generadas
-│   └── docs/         políticas del banco para el RAG
-├── models/           artefactos de modelos y metadatos
-├── notebooks/        exploración y experimentos
-├── src/              código reutilizable de preparación y entrenamiento
-├── tests/            pruebas
-├── pyproject.toml    dependencias (uv)
-├── uv.lock           versiones exactas
-├── Dockerfile        contenedor  (planeado, opcional)
-└── .github/workflows CI con ruff + pytest  (planeado)
+TallyGuard/
+├── public/             la página: vistas, estilos y clips de Guard y Tally
+├── edificio-3d/        código del edificio de la portada
+├── src/app/            Next.js: puente hacia la API y vistas nuevas
+├── backend/            API de Python, políticas y pruebas
+├── docs/               arquitectura, planteamiento, RAG y despliegue
+├── demo/agente/        animación del agente
+├── .github/workflows/  pruebas automáticas
+├── compose.yaml        página y API juntas en tu computadora
+└── render.yaml         receta de la API para Render
 ```
-
-*Lo marcado como (planeado) aún no existe. Las carpetas creadas todavía están vacías.*
 
 ## Stack
 
@@ -371,11 +335,13 @@ tallyguard/
 | Lenguaje y entorno | Python 3.12, uv | Hecho |
 | Datos y ML clásico | pandas, scikit-learn, joblib | Instalado |
 | Boosting y explicabilidad | LightGBM, SHAP | Planeado |
-| Calidad | pytest, ruff, GitHub Actions | Planeado |
+| Calidad | unittest, ruff, ESLint, GitHub Actions | Hecho |
 | Experimentos y modelos | MLflow | Planeado |
-| Servicio | FastAPI | Planeado |
+| Página | Next.js, Three.js | Prototipo |
+| Servicio | FastAPI, Docker | Hecho |
+| Publicación | Vercel, Render | Preparado |
 | Agente y RAG | LangGraph, pgvector, búsqueda de texto completo de PostgreSQL, reranker `bge-reranker-v2-m3` | Planeado |
-| Opcionales | Docker, Hugging Face Spaces, Optuna | Planeado · opcional |
+| Opcionales | Optuna | Planeado · opcional |
 
 ## Equipo y créditos
 
@@ -385,7 +351,7 @@ Proyecto en equipo desarrollado como proyecto final del
 | Integrante | GitHub |
 |---|---|
 | Víctor Antonio Hernández Paredes | [ChildishTitan90](https://github.com/ChildishTitan90) |
-| Apolo | [OscarrGv](https://github.com/OscarrGv) |
+| Oscar Gómez Vásquez | [OscarrGv](https://github.com/OscarrGv) |
 
 **Datos:** [IEEE-CIS Fraud Detection](https://www.kaggle.com/competitions/ieee-fraud-detection)
 (Vesta Corporation e IEEE Computational Intelligence Society, vía Kaggle) y Lending Club Loan Data

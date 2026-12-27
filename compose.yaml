@@ -1,0 +1,17 @@
+# Levanta la página y la API juntas: docker compose up --build
+services:
+  web:
+    build: .
+    ports: ["3000:3000"]
+    environment:
+      API_URL: http://api:8000
+
+  api:
+    build: ./backend
+    ports: ["8000:8000"]
+    environment:
+      # Opcionales. Sin ellas se usa el modelo que esté en backend/artifacts/modelo-v1.
+      TALLYGUARD_MODELO_URL: ${TALLYGUARD_MODELO_URL:-}
+      TALLYGUARD_MODELO_SHA256: ${TALLYGUARD_MODELO_SHA256:-}
+    volumes:
+      - ./backend/artifacts:/app/artifacts

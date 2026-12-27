@@ -113,7 +113,9 @@ flowchart LR
     RR -. sin regla útil .-> REF[Reformular] -.-> Q
 ```
 
-## 6. Dónde vive cada cosa al desplegar (plan de S09)
+## 6. Dónde vive cada cosa al desplegar
+
+La guía paso a paso está en [`docs/despliegue.md`](despliegue.md). Supabase sigue planeado.
 
 ```mermaid
 flowchart LR
@@ -126,15 +128,16 @@ flowchart LR
 
 | Pieza | Carpeta | Estado |
 |---|---|:---:|
-| Página web | `src/app/` | Esqueleto de Next.js |
+| Página web | `public/`, `edificio-3d/`, `src/app/` | Prototipo en el repo, con casos de ejemplo |
 | Políticas v0 | `backend/politicas/` | Borrador (TG-58) |
 | Contrato de la API | `docs/contrato_api.md` | Planeado |
-| API | `backend/api/` | Planeado |
+| API | `backend/api/` | Fraude (E32) hecho; crédito planeado |
 | Agente | `backend/agente/` | Planeado |
 | RAG: chunks con contexto | `backend/rag/indexar.py` | Planeado (TG-59) |
 | RAG: búsqueda híbrida | `backend/rag/buscar.py` | Planeado (TG-33) |
 | RAG: reranker | `backend/rag/reranker.py` | Planeado (TG-67) |
 | RAG agéntico y citas obligatorias | `backend/agente/` | Planeado (TG-60, TG-68) |
 | Evaluación del RAG | `backend/eval/`, `reports/eval_rag.md` | Planeado (TG-61, TG-66, TG-69) |
-| Descarga del modelo | `backend/scripts/descargar_modelo.py` | Planeado |
-| Despliegue | Vercel, Render, Supabase | Planeado (S09) |
+| Descarga del modelo | `backend/scripts/descargar_modelo.py` | Hecho; falta publicar el release |
+| CI y contenedores | `.github/workflows/ci.yml`, `Dockerfile`, `backend/Dockerfile`, `compose.yaml` | Hecho |
+| Despliegue | Vercel, Render (`render.yaml`), Supabase | Preparado; falta conectar las cuentas |

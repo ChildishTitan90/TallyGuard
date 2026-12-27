@@ -1,0 +1,2 @@
+// Lugar de cada clip dentro de su cuarto, en %: izquierda, arriba, ancho. Lo genera obra/mezcla.py.
+export const SALAS = {"guard": {"espera": [52.941, 17.384, 23.4], "modelo": [57.542, 8.659, 26.95], "calcular": [57.543, 8.702, 26.996], "leer": [57.853, 9.155, 26.545], "escribir": [57.536, 9.206, 26.351], "falla": [52.965, 17.392, 23.352]}, "tally": {"espera": [56.257, 9.786, 29.603], "modelo": [56.257, 9.786, 29.603], "calcular": [55.906, 9.911, 29.63], "leer": [55.97, 9.978, 29.584], "escribir": [55.931, 9.847, 29.618], "falla": [56.3, 9.817, 29.49]}};

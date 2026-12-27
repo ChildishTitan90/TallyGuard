@@ -24,3 +24,7 @@ Invoke-RestMethod http://127.0.0.1:8000/predecir -Method Post -ContentType appli
 ```powershell
 uv run --locked python -m unittest discover -s tests
 ```
+
+## Contenedor y descarga del modelo
+
+`scripts/descargar_modelo.py` baja el ZIP de `TALLYGUARD_MODELO_URL`, comprueba `TALLYGUARD_MODELO_SHA256` y lo instala. El contenedor lo corre al arrancar. `scripts/paquete_de_prueba.py` crea un modelo falso para probar el contenedor. Los pasos para correrlo y publicarlo están en [`docs/despliegue.md`](../docs/despliegue.md).
