@@ -7,8 +7,8 @@ Generado por `backend/eval/evaluar.py` el 2026-12-27. No editar a mano.
 | Configuración | Regla correcta en las 3 primeras | Regla correcta en primer lugar | MRR |
 |---|:-:|:-:|:-:|
 | Solo palabras | 10/12 | 8/12 | 0.74 |
-| Solo vectores | 7/12 | 6/12 | 0.54 |
-| Búsqueda híbrida | 10/12 | 6/12 | 0.65 |
+| Solo vectores | 7/12 | 4/12 | 0.43 |
+| Búsqueda híbrida | 9/12 | 6/12 | 0.62 |
 
 ## Agente completo
 
@@ -19,8 +19,8 @@ Acertar es terminar como se esperaba y citar una regla correcta.
 | Configuración | Aciertos |
 |---|:-:|
 | Solo palabras | 12/15 |
-| Solo vectores | 9/15 |
-| Búsqueda híbrida | 10/15 |
+| Solo vectores | 6/15 |
+| Búsqueda híbrida | 9/15 |
 
 ### Detalle con solo palabras (lo que usa la API)
 

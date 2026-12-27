@@ -17,6 +17,9 @@ const LETRAS = 'M216.6 128.8C211.7 128.5 208.9 125.8 208.9 121.4C208.9 117.9 211
 export const logo = g => `<svg class="logo" viewBox="${g ? '272 -8 104 116' : '-1 -8 638 139'}" role="img" aria-label="TallyGuard"><path fill="currentColor" fill-rule="evenodd" d="${g ? LA_G : LETRAS}"/><rect x="322.7" y="47.8" width="45.5" height="8.6" fill="var(--oro,#d1a939)"/></svg>`;
 const EST = { aprobar: ['ok', 'Aprobar'], revisar: ['ojo', 'Revisar'], bloquear: ['alto', 'Bloqueo temporal'], contra: ['cambio', 'Contraoferta'], rechazo: ['alto', 'Rechazo'], humana: ['persona', 'Revisión humana'], pendiente: ['reloj', 'Pendiente'] };
 export const est = (k, t) => `<span class="est ${k}">${ico(EST[k][0])}${t || EST[k][1]}</span>`;
+// Estados con los que contesta la API al autorizar una compra.
+const ESTADOS = { aprobada: ['aprobar', 'Aprobada'], en_revision: ['revisar', 'En revisión'], bloqueada: ['bloquear', 'Bloqueada'], rechazada: ['rechazo', 'Sin límite'], fraude: ['rechazo', 'Fraude'] };
+export const estado = e => est(...ESTADOS[e]);
 export const cita = id => `<button class="cita" data-regla="${id}" aria-label="Abrir regla ${id}">${ico('libro')}${id}</button>`;
 export const cara = (q, t = 48) => `<img class="cara" src="clips/${q}-cara.webp" width="${t}" height="${t}" alt="${q === 'guard' ? 'Guard' : 'Tally'}">`;
 export const ALT = { guard: 'Guard, un mapache con lentes azules, traje y corbata, en su escritorio', tally: 'Tally, un búho con monóculo de cobre y cejas azules, con una libreta bajo el ala' };

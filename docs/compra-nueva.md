@@ -15,6 +15,8 @@ flowchart LR
     M --> R[Respuesta y razones]
 ```
 
+Qué se decide con ese score está en [`autorizacion.md`](autorizacion.md).
+
 La compra calificada se guarda. Por eso la siguiente del mismo cliente ya la cuenta.
 
 ## De dónde sale cada variable
@@ -24,8 +26,8 @@ La compra calificada se guarda. Por eso la siguiente del mismo cliente ya la cue
 | Llega con la compra | 9 | monto, giro, país, canal, chip, NIP | Sí, 100% |
 | Perfil del cliente | 11 | edad, límite, puntaje, compra promedio | Sí, 100% |
 | Calculada con lo anterior | 6 | hora, compra internacional, monto contra su promedio | Sí, 100% |
-| Compras anteriores | 6 | compras y gasto en la última hora | **No** |
-| Estimada | 3 | distancias, rechazos en 30 días | **No** |
+| Compras anteriores | 7 | compras y gasto en la última hora, rechazos en 30 días | **No** |
+| Estimada | 2 | distancias | **No** |
 
 ## Por qué 9 no coinciden
 
@@ -34,7 +36,8 @@ cliente hizo en promedio 8.8 compras en los últimos 7 días, pero cada cliente 
 el año**. Al contarlas de verdad, el promedio es 0.24. Además, en el 65% de las filas dice que hubo compras en
 las últimas 24 horas y también que la compra anterior fue hace más de un día.
 
-Las distancias no se pueden rehacer porque no hay coordenadas, y el dataset no guarda compras rechazadas.
+Las distancias no se pueden rehacer porque no hay coordenadas, y el dataset no guarda las compras rechazadas,
+así que ese contador solo sube con las simuladas.
 
 ## Cuánto le afecta a E32
 
@@ -44,7 +47,7 @@ no se tocaron: ya se usaron en la prueba final.
 | Datos que recibe | AP | ROC-AUC | Alertas | Fraudes detectados |
 |---|:---:|:---:|:---:|:---:|
 | Los del dataset | 0.188 | 0.853 | 4,436 | 292 de 362 |
-| Historial calculado | 0.156 | 0.842 | 3,995 | 269 de 362 |
+| Historial calculado | 0.150 | 0.839 | 3,750 | 262 de 362 |
 | Todo calculado, como en la app | 0.144 | 0.835 | 3,422 | 254 de 362 |
 
 A esto se le llama *training-serving skew*: el modelo aprendió con datos hechos de una forma y en producción
@@ -75,7 +78,7 @@ las alertas subían a 5,464 y el AP bajaba a 0.140.
 ## Límites
 
 - Las distancias usan un punto por estado y por país. Dentro de Estados Unidos se usa la mediana del dataset.
-- "Rechazos en 30 días" siempre es 0, porque no se guardan rechazos.
+- "Rechazos en 30 días" solo cuenta las compras simuladas que se bloquearon o rechazaron.
 - La compra promedio viene del perfil, donde el dataset la deja fija todo el año. En un banco se actualizaría a diario.
 - Solo hay 263 clientes: los que aparecen en la bandeja del 31 de diciembre.
 - No hay cuentas de usuario. Quien abra la demo comparte los mismos clientes simulados.

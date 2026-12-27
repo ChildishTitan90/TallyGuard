@@ -38,6 +38,14 @@ def leer_parametros(documento: str) -> dict[str, list[str]]:
     return parametros
 
 
+def leer_valor(parametro: str, ruta: Path = POLITICAS) -> float:
+    """El número de la tabla de parámetros. Falla si sigue pendiente, para no decidir con un valor inventado."""
+    fila = re.search(rf"^\| `{parametro}` \|[^|]+\|[^|]+\| ([^|]+) \|", ruta.read_text(encoding="utf-8"), re.MULTILINE)
+    if not fila or not re.fullmatch(r"\d+(\.\d+)?", fila[1].strip()):
+        raise ValueError(f"El parámetro {parametro} no tiene un número en {ruta.name}")
+    return float(fila[1])
+
+
 def leer_reglas(ruta: Path = POLITICAS) -> list[Regla]:
     documento = ruta.read_text(encoding="utf-8")
     parametros = leer_parametros(documento)

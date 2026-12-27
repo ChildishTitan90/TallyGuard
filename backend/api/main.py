@@ -129,27 +129,31 @@ def alertas(request: Request) -> BandejaFraude:
     )
 
 
-def buscar_compra(folio: str, estado) -> tuple[pd.DataFrame, float]:
-    """Las 35 variables y el score de una compra del día o de una simulada."""
-    if folio in estado.scores.index:
-        return estado.compras.loc[[folio]], float(estado.scores[folio])
-    variables = None
-    if folio.startswith(base.PREFIJO_NUEVAS):
-        with base.sesion() as con:
-            variables = base.variables_de(con, folio)
-    if variables is None:
-        raise HTTPException(404, f"No existe la compra {folio}.")
-    columnas = estado.ficha_fraude.columnas
-    fila = pd.DataFrame([variables], columns=list(columnas)).astype(columnas)
-    return fila, float(estado.modelo_fraude.predict_proba(fila)[0, 1])
-
-
 @app.get("/transacciones/{folio}/explicacion", response_model=ExplicacionFraude)
 def explicacion(folio: str, request: Request) -> ExplicacionFraude:
     """Score de una compra y cuánto lo movió cada variable."""
     estado = request.app.state
+    if folio in estado.scores.index:
+        return explicar(folio, estado.compras.loc[[folio]], float(estado.scores[folio]), estado)
+    fila = None
+    if folio.startswith(base.PREFIJO_NUEVAS):
+        with base.sesion() as con:
+            fila = base.simulada(con, folio)
+    if fila is None:
+        raise HTTPException(404, f"No existe la compra {folio}.")
+    if fila["razones"]:
+        return ExplicacionFraude(**fila["razones"])
+    columnas = estado.ficha_fraude.columnas
+    compra = pd.DataFrame([fila["variables"]], columns=list(columnas)).astype(columnas)
+    e = explicar(folio, compra, float(estado.modelo_fraude.predict_proba(compra)[0, 1]), estado)
+    # Se guardan las que vio el analista: después se puede saber con qué razones decidió.
+    with base.sesion() as con:
+        base.guardar_razones(con, folio, e.model_dump(mode="json"))
+    return e
+
+
+def explicar(folio: str, fila: pd.DataFrame, score: float, estado) -> ExplicacionFraude:
     ficha = estado.ficha_fraude
-    fila, score = buscar_compra(folio, estado)
     score_base, efectos = estado.explicador.explicar(folio, fila)
     valores = fila.to_dict("records")[0]
     return ExplicacionFraude(

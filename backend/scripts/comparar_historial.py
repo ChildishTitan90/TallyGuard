@@ -90,7 +90,7 @@ def main(ruta: str, modelo: str | None = None, raiz: str | None = None) -> None:
     columnas = X.dtypes.to_dict()
     print("\nE32 en septiembre y octubre")
     casos = {
-        "Datos del dataset": [], "Historial calculado": HISTORIAL, "Distancias y rechazos estimados": ESTIMADAS,
+        "Datos del dataset": [], "Historial calculado": HISTORIAL, "Distancias estimadas": ESTIMADAS,
         "Todo calculado, como en la app": [*HISTORIAL, *ESTIMADAS],
     }
     for nombre, cambian in casos.items():

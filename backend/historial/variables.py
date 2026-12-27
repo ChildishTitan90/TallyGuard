@@ -16,9 +16,9 @@ PERFIL = (
 )
 HISTORIAL = (
     "transactions_last_1h", "transactions_last_24h", "transactions_last_7d", "amount_last_1h", "amount_last_24h",
-    "days_since_last_transaction",
+    "days_since_last_transaction", "num_declined_last_30d",
 )
-ESTIMADAS = ("distance_from_home_km", "distance_from_last_tx_km", "num_declined_last_30d")
+ESTIMADAS = ("distance_from_home_km", "distance_from_last_tx_km")
 CALCULADAS = (
     "transaction_hour", "transaction_day_of_week", "is_weekend", "international_transaction", "high_risk_country",
     "amount_vs_avg_ratio",
@@ -46,6 +46,7 @@ class CompraPrevia(NamedTuple):
     fecha: datetime
     monto: float
     pais: str
+    rechazada: bool = False
 
 
 def aparato(compra: CompraNueva) -> dict[str, int | str]:
@@ -62,7 +63,8 @@ def aparato(compra: CompraNueva) -> dict[str, int | str]:
 
 
 def calcular(compra: CompraNueva, perfil: dict, previas: list[CompraPrevia]) -> TransaccionFraude:
-    """`previas` son las compras del cliente anteriores a esta. La compra nueva no se cuenta a sí misma."""
+    """`previas` son los intentos de compra anteriores a este, también los rechazados: una ráfaga de intentos
+    es señal de fraude aunque el banco los detenga. La compra nueva no se cuenta a sí misma."""
     fecha = compra.fecha_hora
 
     def desde(**ventana) -> list[float]:
@@ -100,5 +102,5 @@ def calcular(compra: CompraNueva, perfil: dict, previas: list[CompraPrevia]) -> 
         ),
         distance_from_home_km=casa,
         distance_from_last_tx_km=viaje,
-        num_declined_last_30d=0,  # Todavía no se guardan compras rechazadas.
+        num_declined_last_30d=sum(p.rechazada and fecha - p.fecha <= timedelta(days=30) for p in previas),
     )

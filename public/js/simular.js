@@ -1,5 +1,5 @@
 // Simular una compra: la persona llena pocos datos y la API completa las 35 variables con el historial del cliente.
-import { $, esc, ico, cita, est, anillo, escena } from './ui.js';
+import { $, esc, ico, cita, estado, anillo, escena } from './ui.js';
 import { UMBRAL, zona } from './datos.js';
 import { GIRO, PAIS, CANAL, VARIABLE, usd, pide, explicar } from './alertas.js';
 import { escala, factores } from './vistas.js';
@@ -15,7 +15,7 @@ const ORIGENES = [
   ['perfil', 'Del perfil del cliente', 'Guardado en la base de datos.'],
   ['historial', 'De sus compras anteriores', 'Contado en el momento, con lo que compró antes.'],
   ['calculada', 'Calculado con lo anterior', 'La fecha, el país y su promedio bastan.'],
-  ['estimada', 'Estimado', 'El dataset no trae coordenadas ni rechazos, así que esto es una aproximación.'],
+  ['estimada', 'Estimado', 'El dataset no trae coordenadas, así que las distancias son una aproximación.'],
 ];
 const MINUTOS = 5;
 // La API usa fechas sin zona horaria. Se suman minutos en UTC para que el navegador no las mueva.
@@ -58,9 +58,10 @@ export async function simular(v) {
   };
   const pinta = (r, compra) => {
     const z = zona(r.score), de = o => r.variables.filter(x => x.origen === o);
-    R.innerHTML = `<div class="caso-cab"><div><p class="monto num">${usd(compra.monto)}</p><h2 style="margin-top:10px">${esc(GIRO[compra.giro])}, ${esc(PAISES[compra.pais])}</h2><p class="sec num">${r.id}, a las ${r.fecha_hora.slice(11, 16)}</p></div><div class="s-g s-${z}">${anillo(r.score, 132)}${est(z)}</div></div>
+    R.innerHTML = `<div class="caso-cab"><div><p class="monto num">${usd(compra.monto)}</p><h2 style="margin-top:10px">${esc(GIRO[compra.giro])}, ${esc(PAISES[compra.pais])}</h2><p class="sec num">${r.id}, a las ${r.fecha_hora.slice(11, 16)}</p></div><div class="s-g s-${z}">${anillo(r.score, 132)}${estado(r.estado)}</div></div>
+    <p class="sec num" style="margin-top:12px">Le quedaban ${usd(r.disponible)} de límite este mes.${r.estado === 'rechazada' ? ' No le alcanza, así que se rechaza aunque el score sea bajo.' : ''} ${cita(r.regla)}</p>
     <div class="bloque"><h2>Score de fraude</h2>${escala(r.score)}</div>
-    ${E.racha.length > 1 ? `<div class="bloque"><h2>Compras de esta prueba</h2><ol class="racha" reversed>${E.racha.map(x => `<li><span class="num">${x.hora}</span><span>${esc(x.que)}</span><b class="num">${x.score.toFixed(4)}</b>${est(zona(x.score))}</li>`).join('')}</ol><button class="btn" data-borra style="margin-top:14px">Borrar y empezar de nuevo</button></div>` : ''}
+    ${E.racha.length > 1 ? `<div class="bloque"><h2>Compras de esta prueba</h2><ol class="racha" reversed>${E.racha.map(x => `<li><span class="num">${x.hora}</span><span>${esc(x.que)}</span><b class="num">${x.score.toFixed(4)}</b>${estado(x.estado)}</li>`).join('')}</ol><button class="btn" data-borra style="margin-top:14px">Borrar y empezar de nuevo</button></div>` : ''}
     <div class="bloque"><h2>Qué movió el score</h2><div id="s-z"><p class="sec chico" style="margin-top:12px">${ico('gira', 'gira')} Calculando las razones</p></div></div>
     <div class="bloque firma cuarto" id="s-g">${escena('guard', 'calcular')}<div><h3>Guard</h3><p>Estoy cambiando los datos de la compra uno por uno para ver cuáles movieron el score.</p></div></div>
     <div class="bloque"><h2>De dónde salió cada dato</h2><p class="sec" style="margin-top:6px">Con la compra llegaron ${de('compra').length} de las 35 variables. TallyGuard completó las otras ${35 - de('compra').length}.</p><div class="orig">${ORIGENES.map(([o, t, d]) => `<section><h3>${t}</h3><p class="chico sec">${d}</p><dl class="kv">${de(o).map(x => `<dt>${VARIABLE[x.variable][0]}</dt><dd>${esc(VARIABLE[x.variable][1](x.valor))}</dd>`).join('')}</dl></section>`).join('')}</div></div>`;
@@ -72,7 +73,8 @@ export async function simular(v) {
       const { base, fac } = await explicar(r.id); if (!v.isConnected || R.dataset.id !== r.id) return;
       $('#s-z').innerHTML = `<p class="sec chico" style="margin-top:4px">Una compra típica del 31 de diciembre parte de ${base.toFixed(3)}. Cada razón multiplica (×) o divide (÷) los momios de fraude.</p>${factores(fac, true)}`;
       const sube = fac.find(x => x.e > 0 && !x.n.startsWith('Las otras')), porque = sube ? ` Lo que más lo subió: ${esc(sube.n[0].toLowerCase() + sube.n.slice(1))} (${esc(sube.v)}).` : '';
-      if (z === 'aprobar') guard(r.id, 'espera', `La dejo pasar. Su score es ${s} y se revisa desde ${UMBRAL.revision.toFixed(3)}.`, ['F-1']);
+      if (r.estado === 'rechazada') guard(r.id, 'espera', `El score es ${s}, pero el monto rebasa lo que le queda de límite. No se cobró.`, ['F-5']);
+      else if (z === 'aprobar') guard(r.id, 'espera', `La dejo pasar. Su score es ${s} y se revisa desde ${UMBRAL.revision.toFixed(3)}.`, ['F-1']);
       else guard(r.id, z === 'bloquear' ? 'leer' : 'modelo', `${z === 'bloquear' ? `La detuve de forma temporal: su score llegó a ${s}.` : `La mandé a revisión: su score es ${s}.`}${porque}`, ['F-1', 'F-4']);
     } catch (e) {
       console.error(e); if (!v.isConnected || R.dataset.id !== r.id) return;
@@ -87,8 +89,8 @@ export async function simular(v) {
     b.disabled = true;
     try {
       const r = await pide('compras', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(compra) }); if (!v.isConnected) return;
-      UMBRAL.revision = r.umbral; R.dataset.id = r.id;
-      E.racha.unshift({ hora: r.fecha_hora.slice(11, 16), que: `${usd(compra.monto)}, ${GIRO[compra.giro]}, ${PAISES[compra.pais]}`, score: r.score });
+      UMBRAL.revision = r.umbral; UMBRAL.bloqueo = r.umbral_bloqueo; R.dataset.id = r.id;
+      E.racha.unshift({ hora: r.fecha_hora.slice(11, 16), que: `${usd(compra.monto)}, ${GIRO[compra.giro]}, ${PAISES[compra.pais]}`, score: r.score, estado: r.estado });
       C.fecha_hora.value = mas(compra.fecha_hora, MINUTOS); pinta(r, compra); razones(r);
       if (innerWidth <= 1000) R.scrollIntoView();
     } catch (error) { console.error(error); if (v.isConnected) R.innerHTML = '<p class="vacio" role="alert"><b>La compra no se calificó</b>El modelo o la base de datos no respondió. No hay score que mostrar. Intenta de nuevo.</p>'; }

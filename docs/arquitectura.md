@@ -88,7 +88,9 @@ flowchart TD
 flowchart TD
     T[Transacción] --> M[Modelo de fraude da score s]
     M --> Z{¿En qué zona cae s? · F-1}
-    Z -- menor que umbral_revision --> OK[Aprobar]
+    Z -- menor que umbral_revision --> LIM{¿Alcanza el límite? · F-5}
+    LIM -- Sí --> OK[Aprobar]
+    LIM -- No --> NO[Rechazar]
     Z -- entre los dos umbrales --> REV[Revisión de un analista]
     Z -- mayor o igual que umbral_bloqueo --> BL[Bloqueo temporal · F-3]
     REV --> EX[Mostrar factores SHAP · F-4]
@@ -134,6 +136,7 @@ flowchart LR
 | API | `backend/api/` | Fraude (E32), bandeja de un día y razones con SHAP hechos; crédito planeado |
 | Explicación de fraude | `backend/api/explicacion.py`, [`docs/explicacion-fraude.md`](explicacion-fraude.md) | Hecho |
 | Compras nuevas con pocos datos | `backend/historial/`, [`docs/compra-nueva.md`](compra-nueva.md) | Hecho; 9 de las 35 variables no coinciden con el dataset |
+| Autorización de compras | `backend/api/compras.py`, [`docs/autorizacion.md`](autorizacion.md) | Hecho, simulado: límite, revisión del analista, bitácora y compras en vivo. Faltan reglas de velocidad |
 | Agente | `backend/agente/` | Reglamento y fraude hechos; falta el modelo de crédito (TG-60) |
 | RAG: chunks con contexto | `backend/rag/indexar.py` | Hecho (TG-59) |
 | RAG: búsqueda híbrida | `backend/rag/buscar.py` | Hecha; la API usa solo palabras (TG-33) |

@@ -118,6 +118,8 @@ class CompraNueva(BaseModel):
     navegador: Literal["Chrome", "Edge", "Firefox", "Other", "Safari"] = "Chrome"
     # Sin zona horaria, como las fechas del dataset.
     fecha_hora: NaiveDatetime
+    # La pone la terminal. Si reenvía la compra con la misma referencia, no se cobra otra vez.
+    referencia: Annotated[str, Field(min_length=1, max_length=64)] | None = None
 
 
 class Cliente(BaseModel):
@@ -136,7 +138,58 @@ class Variable(BaseModel):
     origen: Literal["compra", "perfil", "historial", "calculada", "estimada"]
 
 
+Estado = Literal["aprobada", "en_revision", "bloqueada", "rechazada", "fraude"]
+
+
 class CompraCalificada(ResultadoFraude):
     id: str
     fecha_hora: datetime
+    umbral_bloqueo: Score
+    estado: Estado
+    # Regla del reglamento que decidió.
+    regla: str
+    disponible: float
+    repetida: bool = False
     variables: list[Variable]
+
+
+class Caso(BaseModel):
+    id: str
+    cliente: str
+    fecha_hora: datetime
+    monto: float
+    giro: str
+    pais: str
+    canal: str
+    score: Score
+    estado: Estado
+    es_fraude: bool | None
+
+
+class Decision(BaseModel):
+    momento: datetime
+    quien: Literal["sistema", "analista"]
+    estado: Estado
+    regla: str
+    datos: dict
+
+
+class Expediente(Caso):
+    decisiones: list[Decision]
+
+
+class Veredicto(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    fraude: bool
+
+
+class Resumen(BaseModel):
+    compras: int
+    aprobadas: int
+    en_revision: int
+    bloqueadas: int
+    rechazadas: int
+    fraudes_confirmados: int
+    falsas_alarmas: int
+    ms_p95: float | None

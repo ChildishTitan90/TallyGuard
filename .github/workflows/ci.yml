@@ -92,6 +92,13 @@ jobs:
             -d '{"cliente": "CUS-00000113", "monto": 120, "giro": "Online Retail", "pais": "USA", "canal": "Online", "fecha_hora": "2026-12-31T20:00"}' \
             | tee /dev/stderr | grep -q '"origen":"historial"'
           curl -fsS -X DELETE localhost:3000/api/clientes/CUS-00000113/simuladas | grep -q '"borradas":1'
+      - name: Autorizar una compra y reenviarla
+        run: |
+          compra='{"cliente": "CUS-00000113", "monto": 120, "giro": "Online Retail", "pais": "USA", "canal": "Online", "fecha_hora": "2026-12-31T20:00", "referencia": "CI-1"}'
+          curl -fsS localhost:3000/api/compras -H "content-type: application/json" -d "$compra" | grep -q '"repetida":false'
+          curl -fsS localhost:3000/api/compras -H "content-type: application/json" -d "$compra" | grep -q '"repetida":true'
+          curl -fsS localhost:3000/api/operacion | grep -q '"compras":1,'
+          curl -fsS -X DELETE localhost:3000/api/simuladas | grep -q '"borradas":1'
       - name: Preguntarle al agente
         run: |
           curl -fsSN localhost:3000/api/agente/preguntar -H "content-type: application/json" \

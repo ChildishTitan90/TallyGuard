@@ -24,8 +24,8 @@ def compra(**cambios) -> CompraNueva:
     })
 
 
-def hace(monto=10.0, pais="USA", **tiempo) -> CompraPrevia:
-    return CompraPrevia(AHORA - timedelta(**tiempo), monto, pais)
+def hace(monto=10.0, pais="USA", rechazada=False, **tiempo) -> CompraPrevia:
+    return CompraPrevia(AHORA - timedelta(**tiempo), monto, pais, rechazada)
 
 
 class PruebasCalculo(unittest.TestCase):
@@ -39,6 +39,10 @@ class PruebasCalculo(unittest.TestCase):
         self.assertEqual((t.transactions_last_1h, t.transactions_last_24h, t.transactions_last_7d), (2, 3, 4))
         self.assertEqual((t.amount_last_1h, t.amount_last_24h), (12, 32))
         self.assertEqual(t.days_since_last_transaction, 0.0)
+
+    def test_un_rechazo_cuenta_como_intento_y_como_rechazo(self):
+        t = calcular(compra(), PERFIL, [hace(rechazada=True, minutes=5), hace(rechazada=True, days=31), hace(days=2)])
+        self.assertEqual((t.num_declined_last_30d, t.transactions_last_1h), (1, 1))
 
     def test_cliente_sin_compras(self):
         t = calcular(compra(), PERFIL, [])

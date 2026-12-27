@@ -58,6 +58,6 @@ fraudes, y 6.5% de las alertas eran fraude.
   ir juntas. SHAP las mueve por separado y prueba combinaciones que casi no existen.
 - **El país pesa mucho.** En las alertas con score más alto, "país de alto riesgo" suele ser la primera razón. En un
   banco real habría que revisar que esa variable no discrimine a clientes por su origen.
-- **El umbral de bloqueo (0.30) sigue siendo un ejemplo.** Debe elegirse por costo (F-2) con los datos de
-  validación, no con los de la prueba final.
+- **El umbral de bloqueo (0.325) depende de dos supuestos.** Se eligió por costo (F-2) sin tocar noviembre ni
+  diciembre. Los supuestos están en [`autorizacion.md`](autorizacion.md).
 - La página multiplica momios y no probabilidades: ×4.3 no significa "4.3 veces más probable".

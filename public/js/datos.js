@@ -2,8 +2,8 @@
 export const mxn = (n, d = 0) => '$' + Number(n).toLocaleString('es-MX', { minimumFractionDigits: d, maximumFractionDigits: d });
 export const pct = (n, d = 1) => (n * 100).toLocaleString('es-MX', { minimumFractionDigits: d, maximumFractionDigits: d }) + '%';
 
-// 0.020 viene de notebooks/TG54_revision_umbrales.ipynb. El de bloqueo aún no existe: 0.30 es de ejemplo.
-export const UMBRAL = { revision: .020, bloqueo: .30 };
+// 0.020 viene de notebooks/TG54_revision_umbrales.ipynb. 0.325 se eligió por costo, ver docs/autorizacion.md.
+export const UMBRAL = { revision: .020, bloqueo: .325 };
 export const zona = s => s >= UMBRAL.bloqueo ? 'bloquear' : s >= UMBRAL.revision ? 'revisar' : 'aprobar';
 
 const f = (n, v, e) => ({ n, v, e });
