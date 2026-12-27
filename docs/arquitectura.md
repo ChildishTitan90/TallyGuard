@@ -133,6 +133,7 @@ flowchart LR
 | Contrato de la API | `docs/contrato_api.md` | Planeado |
 | API | `backend/api/` | Fraude (E32), bandeja de un día y razones con SHAP hechos; crédito planeado |
 | Explicación de fraude | `backend/api/explicacion.py`, [`docs/explicacion-fraude.md`](explicacion-fraude.md) | Hecho |
+| Compras nuevas con pocos datos | `backend/historial/`, [`docs/compra-nueva.md`](compra-nueva.md) | Hecho; 9 de las 35 variables no coinciden con el dataset |
 | Agente | `backend/agente/` | Reglamento y fraude hechos; falta el modelo de crédito (TG-60) |
 | RAG: chunks con contexto | `backend/rag/indexar.py` | Hecho (TG-59) |
 | RAG: búsqueda híbrida | `backend/rag/buscar.py` | Hecha; la API usa solo palabras (TG-33) |

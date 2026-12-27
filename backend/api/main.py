@@ -7,13 +7,16 @@ import sys
 from typing import Literal
 
 from fastapi import FastAPI, HTTPException, Request
+from fastapi.responses import JSONResponse
 import joblib
 import pandas as pd
 from pydantic import BaseModel
 
-from api.agente import crear_rutas
+from api import agente, compras
 from api.casos import cargar_dia
 from api.explicacion import Explicador
+from historial import base
+from rag.base import SinBase
 from schemas import (
     BandejaFraude, CompraAlerta, ExplicacionFraude, Factor, ResultadoFraude, Score, TransaccionFraude,
 )
@@ -73,6 +76,11 @@ async def lifespan(app: FastAPI):
 app = FastAPI(title="TallyGuard", lifespan=lifespan)
 
 
+@app.exception_handler(SinBase)
+def sin_base(_: Request, error: SinBase) -> JSONResponse:
+    return JSONResponse({"detail": str(error)}, status_code=503)
+
+
 @app.get("/health")
 def health() -> dict[str, str]:
     return {"status": "ok"}
@@ -121,14 +129,27 @@ def alertas(request: Request) -> BandejaFraude:
     )
 
 
+def buscar_compra(folio: str, estado) -> tuple[pd.DataFrame, float]:
+    """Las 35 variables y el score de una compra del día o de una simulada."""
+    if folio in estado.scores.index:
+        return estado.compras.loc[[folio]], float(estado.scores[folio])
+    variables = None
+    if folio.startswith(base.PREFIJO_NUEVAS):
+        with base.sesion() as con:
+            variables = base.variables_de(con, folio)
+    if variables is None:
+        raise HTTPException(404, f"No existe la compra {folio}.")
+    columnas = estado.ficha_fraude.columnas
+    fila = pd.DataFrame([variables], columns=list(columnas)).astype(columnas)
+    return fila, float(estado.modelo_fraude.predict_proba(fila)[0, 1])
+
+
 @app.get("/transacciones/{folio}/explicacion", response_model=ExplicacionFraude)
 def explicacion(folio: str, request: Request) -> ExplicacionFraude:
-    """Score de una compra del día y cuánto lo movió cada variable."""
+    """Score de una compra y cuánto lo movió cada variable."""
     estado = request.app.state
-    if folio not in estado.scores.index:
-        raise HTTPException(404, f"No existe la compra {folio} en el día cargado.")
-    ficha, score = estado.ficha_fraude, float(estado.scores[folio])
-    fila = estado.compras.loc[[folio]]
+    ficha = estado.ficha_fraude
+    fila, score = buscar_compra(folio, estado)
     score_base, efectos = estado.explicador.explicar(folio, fila)
     valores = fila.to_dict("records")[0]
     return ExplicacionFraude(
@@ -146,4 +167,5 @@ def explicacion(folio: str, request: Request) -> ExplicacionFraude:
     )
 
 
-app.include_router(crear_rutas(explicacion))
+app.include_router(agente.crear_rutas(explicacion))
+app.include_router(compras.crear_rutas(predecir))
