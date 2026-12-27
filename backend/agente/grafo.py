@@ -20,6 +20,8 @@ from rag.buscar import Modo, ReglaEncontrada, buscar, por_id
 log = logging.getLogger(__name__)
 MAX_REFORMULACIONES = 2
 MAX_REDACCIONES = 2
+# Sin modelo de lenguaje se muestra la primera regla. Con él conviene darle más para que elija.
+REGLAS_SIN_LLM, REGLAS_CON_LLM = 3, 6
 
 
 class Estado(TypedDict, total=False):
@@ -118,7 +120,10 @@ def crear_agente(
             )
             if decision.tema == "fuera":
                 paso.falla("Revisó el tema de la pregunta", "Fuera de alcance")
-        return inicio | {"tema": decision.tema, "folio": None, "consulta": decision.consulta or pregunta}
+        # La consulta del modelo de lenguaje se suma a las palabras del analista; no las reemplaza.
+        fija = reglas_fijas.decidir(pregunta).consulta
+        consulta = fija if decision.consulta in ("", fija) else f"{fija} {decision.consulta}"
+        return inicio | {"tema": decision.tema, "folio": None, "consulta": consulta}
 
     def fuera_de_tema(estado: Estado) -> dict:
         return _conducta(estado, "A-5", (
@@ -174,7 +179,7 @@ def crear_agente(
 
     def buscar_reglas(estado: Estado) -> dict:
         with Paso("Buscó en el reglamento", "consultar_politica_bancaria()") as paso:
-            reglas = buscar(estado["consulta"], modo=modo)
+            reglas = buscar(estado["consulta"], REGLAS_CON_LLM if redactor else REGLAS_SIN_LLM, modo)
             if not reglas:
                 paso.falla("Buscó en el reglamento", "Sin resultados")
         if not reglas:
@@ -197,7 +202,7 @@ def crear_agente(
                 paso.falla("Buscó con otras palabras", "No hay otra forma de buscarlo")
                 return {"reformulaciones": MAX_REFORMULACIONES + 1}
             paso.detalle = nueva
-        return {"consulta": nueva, "reformulaciones": estado["reformulaciones"] + 1}
+        return {"consulta": nueva, "reformulaciones": estado["reformulaciones"] + 1, "redacciones": 0}
 
     def no_se(estado: Estado) -> dict:
         return _conducta(estado, "A-2", (
@@ -234,7 +239,7 @@ def crear_agente(
             paso.detalle = ", ".join(r.regla_id for r in citas)
         return {"correccion": "", "respuesta": Respuesta(
             respuesta=borrador.respuesta, citas=_citas(citas), desenlace="respondida", agente=_quien(estado),
-            relacionadas=_citas([r for r in encontradas if r not in citas]), redactor=estado["redactor"],
+            relacionadas=_citas([r for r in encontradas if r not in citas][:2]), redactor=estado["redactor"],
             folio=evaluacion.folio if evaluacion and evaluacion.alerta else None,
         )}
 
@@ -255,7 +260,10 @@ def crear_agente(
     def tras_verificar(estado: Estado) -> str:
         if estado.get("respuesta"):
             return END
-        return "redactar" if estado["correccion"] else "no_se"
+        if estado["correccion"]:
+            return "redactar"
+        # Las reglas encontradas no contestan: se busca de otra forma antes de rendirse.
+        return "reformular" if estado["reformulaciones"] < MAX_REFORMULACIONES else "no_se"
 
     g = StateGraph(Estado)
     for nodo in (decidir, fuera_de_tema, falta_dato, evaluar_fraude, evaluar_credito, buscar_reglas,
@@ -270,7 +278,7 @@ def crear_agente(
         "reformular", lambda e: "no_se" if e["reformulaciones"] > MAX_REFORMULACIONES else "buscar_reglas",
         ["buscar_reglas", "no_se"])
     g.add_edge("redactar", "verificar")
-    g.add_conditional_edges("verificar", tras_verificar, ["redactar", "no_se", END])
+    g.add_conditional_edges("verificar", tras_verificar, ["redactar", "reformular", "no_se", END])
     for final in ("fuera_de_tema", "falta_dato", "evaluar_credito", "no_se"):
         g.add_edge(final, END)
     return g.compile()

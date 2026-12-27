@@ -137,7 +137,7 @@ flowchart LR
 | RAG: chunks con contexto | `backend/rag/indexar.py` | Hecho (TG-59) |
 | RAG: búsqueda híbrida | `backend/rag/buscar.py` | Hecha; la API usa solo palabras (TG-33) |
 | RAG: reranker | `backend/rag/reranker.py` | Planeado (TG-67) |
-| RAG agéntico y citas obligatorias | `backend/agente/` | Hecho; falta probarlo con un LLM real (TG-60, TG-68) |
+| RAG agéntico y citas obligatorias | `backend/agente/` | Hecho y probado con Gemini (TG-60, TG-68) |
 | Evaluación del RAG | `backend/eval/`, `reports/eval_rag.md` | 15 preguntas y script hechos; faltan 10 preguntas (TG-66) y la fidelidad (TG-69) |
 | Descarga del modelo | `backend/scripts/descargar_modelo.py` | Hecho; falta publicar el release |
 | CI y contenedores | `.github/workflows/ci.yml`, `Dockerfile`, `backend/Dockerfile`, `compose.yaml` | Hecho |

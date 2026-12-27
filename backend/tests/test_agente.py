@@ -83,9 +83,24 @@ class PruebasAgente(unittest.TestCase):
         self.assertEqual((final["desenlace"], self.citas(final)), ("no_se", ["A-2"]))
         self.assertEqual(self.buscar.call_count, 3)
 
-    def test_no_contesta_si_la_evidencia_no_alcanza(self):
+    def test_si_la_evidencia_no_alcanza_busca_de_otra_forma(self):
+        self.redactor.reformular.side_effect = ["otra", "otra más"]
+        self.redactor.redactar.side_effect = [borrador("", [], hay=False), borrador()]
+        self.assertEqual(self.preguntar(BLOQUEO, self.redactor)["desenlace"], "respondida")
+        self.assertEqual(self.buscar.call_count, 2)
+
+    def test_no_contesta_si_la_evidencia_nunca_alcanza(self):
+        self.redactor.reformular.side_effect = ["otra", "otra más"]
         self.redactor.redactar.return_value = borrador("", [], hay=False)
         self.assertEqual(self.preguntar(BLOQUEO, self.redactor)["desenlace"], "no_se")
+        self.assertEqual(self.buscar.call_count, 3)
+
+    def test_la_busqueda_conserva_las_palabras_del_analista(self):
+        self.redactor.redactar.return_value = borrador()
+        self.preguntar(BLOQUEO, self.redactor)
+        consulta = self.buscar.call_args.args[0]
+        self.assertIn(BLOQUEO, consulta)
+        self.assertIn("bloqueo definitivo", consulta)
 
     def test_fuera_de_tema_y_falta_de_folio(self):
         self.assertEqual(self.citas(self.preguntar("¿Me recomiendas una acción de la bolsa?")), ["A-5"])
