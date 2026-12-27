@@ -11,7 +11,7 @@ antes de responder, el agente busca en el reglamento del banco
 ([`politicas_v0.md`](../backend/politicas/politicas_v0.md)) y responde **solo** con lo que encontró.
 
 <div align="center">
-<img src="assets/rag-pipeline.svg" alt="Animación del diseño objetivo: la pregunta se busca por palabras exactas y por significado al mismo tiempo, las dos listas se juntan, un reranker deja las 3 mejores reglas, el agente responde citando la regla y un verificador revisa la cita" width="100%"/>
+<img src="assets/rag-pipeline.svg" alt="Animación: la pregunta se busca por palabras exactas en 16 reglas, quedan las 3 mejores, Guard o Tally responden y un verificador revisa la cita. La búsqueda por significado está construida pero apagada, y el reranker está planeado" width="100%"/>
 </div>
 
 ## Por qué no usamos GraphRAG
