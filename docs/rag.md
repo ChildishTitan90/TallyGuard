@@ -210,6 +210,16 @@ del script.
 - **Alternativa:** una función con condiciones. Para tres pasos alcanza; aquí hay ciclos con límite
   (reformular y volver a redactar) y pasos que se transmiten en vivo, que LangGraph ya resuelve.
 
+### El modelo de lenguaje también ordena los resultados
+
+- **Qué se midió:** en la primera prueba con Gemini el agente falló preguntas que sin él contestaba bien. El
+  modelo cambiaba la pregunta por una búsqueda corta y se perdían las palabras del analista.
+- **Qué se decidió:** la búsqueda usa las palabras del analista más las del modelo. El modelo recibe 6 reglas,
+  elige cuáles contestan y, si ninguna sirve, busca de otra forma (máximo 2 veces). Con eso acertó 15 de 15.
+- **Qué cuesta:** de una a tres llamadas por pregunta en el caso normal. Gemini gratis aceptó 15 por minuto;
+  al pasarse, el agente avisa y sigue sin modelo de lenguaje.
+- **Cuidado:** se ajustó viendo esas mismas 15 preguntas. Las de TG-66 dirán si de verdad mejoró.
+
 ## Referencias
 
 - Búsqueda híbrida con RRF en PostgreSQL: [Supabase](https://supabase.com/docs/guides/ai/hybrid-search),

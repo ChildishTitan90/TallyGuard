@@ -16,8 +16,10 @@ Tema = Literal["fraude", "credito", "reglamento", "fuera"]
 
 class Decision(BaseModel):
     tema: Tema = Field(description=(
-        "fraude: pide revisar una transacción concreta. credito: pide evaluar una solicitud concreta. "
-        "reglamento: pregunta por reglas, umbrales, conceptos de riesgo o cómo trabaja el agente. "
+        "fraude: pide revisar una transacción concreta ('revisa esta compra'). "
+        "credito: pide decidir una solicitud concreta ('¿se aprueba esta solicitud?'). "
+        "reglamento: pregunta qué se hace en una situación, quién decide, reglas, umbrales, conceptos de "
+        "riesgo o cómo trabaja el agente, aunque describa un caso hipotético. "
         "fuera: cualquier otro tema."
     ))
     consulta: str = Field(description="La pregunta escrita como búsqueda corta en español, sin datos nuevos.")
