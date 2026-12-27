@@ -13,8 +13,9 @@ Estas instrucciones aplican a `backend/` y complementan el [AGENTS.md de la raí
 ## Contrato de la API
 
 - [`api/main.py`](api/main.py) carga E32 al arrancar. `POST /predecir` recibe las 35 variables ya calculadas y devuelve `modelo`, `version`, `score`, `umbral` y `alerta`. `GET /health` comprueba que la API responde.
+- `GET /alertas` y `GET /transacciones/{folio}/explicacion` sirven un día del dataset (`casos/`). No agregues a esos archivos `is_fraud`, `fraud_type` ni `fraud_amount_lost`. Los efectos SHAP están en log-momios y suman el score junto con `score_base`.
 - Mantén la validación en [`schemas.py`](schemas.py). Construye la fila en el orden y con los tipos de la ficha. Usa el score de la clase positiva y la regla `score >= umbral`, con el umbral de la ficha.
-- Antes de cambiar los campos del endpoint, coordina el cambio con quienes mantienen el contrato de TG-47 y consumen la API. La búsqueda por ID y el agente quedan pendientes. Cuando se implementen, recupera las variables requeridas antes de llamar al modelo. Mantén separados los contratos de fraude y crédito.
+- Antes de cambiar los campos del endpoint, coordina el cambio con quienes mantienen el contrato de TG-47 y consumen la API. La búsqueda por folio cubre solo el día cargado y el agente queda pendiente. Cuando se implemente, recupera las variables requeridas antes de llamar al modelo. Mantén separados los contratos de fraude y crédito.
 
 ## Verificación
 

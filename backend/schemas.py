@@ -56,3 +56,36 @@ class ResultadoFraude(BaseModel):
     score: Score
     umbral: Score
     alerta: bool
+
+
+class CompraAlerta(BaseModel):
+    id: str
+    cliente: str
+    comercio: str
+    fecha_hora: str
+    score: Score
+    datos: TransaccionFraude
+
+
+class BandejaFraude(BaseModel):
+    modelo: str
+    version: str
+    umbral: Score
+    fecha: str
+    compras_revisadas: int
+    alertas: list[CompraAlerta]
+
+
+class Factor(BaseModel):
+    variable: str
+    valor: float | int | str
+    # En log-momios: positivo sube el score y negativo lo baja.
+    efecto: float
+
+
+class ExplicacionFraude(ResultadoFraude):
+    id: str
+    # Score de partida: el promedio (en log-momios) de las compras del mismo día.
+    score_base: Score
+    # Las 35 variables, de la que más movió el score a la que menos.
+    factores: list[Factor]

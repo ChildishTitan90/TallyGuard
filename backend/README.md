@@ -19,6 +19,17 @@ Invoke-RestMethod http://127.0.0.1:8000/predecir -Method Post -ContentType appli
 
 `POST /predecir` recibe los 35 campos definidos en `schemas.py` y devuelve `modelo`, `version`, `score`, `umbral` y `alerta`. `GET /health` comprueba que la API responde. La API carga el modelo al arrancar y compara cada score con el umbral de la ficha. La primera versión recibe las variables ya calculadas. La búsqueda por ID se puede conectar después.
 
+## Bandeja de alertas y razones
+
+- `GET /alertas` devuelve las compras del 31 de diciembre de 2026 que llegan al umbral, de mayor a menor score.
+- `GET /transacciones/{folio}/explicacion` devuelve el score de una compra de ese día y cuánto lo movió cada una de las 35 variables (SHAP). La primera vez tarda cerca de 2 segundos; después se contesta de memoria. Un folio desconocido responde 404.
+
+```powershell
+Invoke-RestMethod http://127.0.0.1:8000/transacciones/TXN-00099804/explicacion
+```
+
+Las compras están en `casos/`, sin las columnas que dicen si fueron fraude. Para usar otro día está `scripts/extraer_dia.py`. El porqué de cada decisión está en [`docs/explicacion-fraude.md`](../docs/explicacion-fraude.md).
+
 ## Pruebas
 
 ```powershell
