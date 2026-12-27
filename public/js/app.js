@@ -2,11 +2,19 @@ import { $, logo, abrirRegla } from './ui.js';
 import * as V from './vistas.js';
 import { quieto } from './mov.js';
 import { agente } from './agente.js';
+import { bandeja } from './alertas.js';
 const NAV = [['turno', 'Turno'], ['fraude', 'Fraude'], ['credito', 'Crédito'], ['agente', 'Agente'], ['reglamento', 'Reglamento'], ['modelos', 'Modelos']];
 let antes;
+// Qué es real y qué es de ejemplo en la vista abierta.
+function origen(k) {
+  const e = $('#origen'); if (!e) return; const real = bandeja.modo === 'real' && bandeja.estado === 'lista';
+  e.textContent = k === 'fraude' && bandeja.modo === 'real' ? (real ? 'Modelo real, datos sintéticos' : bandeja.estado === 'falla' ? 'Modelo sin respuesta' : 'Conectando') : k === 'turno' && real ? 'Crédito de ejemplo' : 'Casos de ejemplo';
+}
+addEventListener('bandeja', () => origen(antes));
 function ruta() {
   const h = location.hash.slice(1), k = ['inicio', 'acceso', ...NAV.map(n => n[0])].includes(h) ? h : 'inicio', suelta = k === 'inicio' || k === 'acceso';
-  $('#barra').innerHTML = suelta ? '' : `<header class="barra"><div><a class="marca" href="#inicio">${logo()}</a><nav class="nav" aria-label="Principal">${NAV.map(([a, t]) => `<a href="#${a}"${a === k ? ' aria-current="page"' : ''}>${t}</a>`).join('')}</nav>${k === 'modelos' ? '<span class="ejemplo" style="background:var(--menta-s);color:var(--tinta)">Resultados reales</span>' : k === 'reglamento' ? '' : '<span class="ejemplo">Casos de ejemplo</span>'}</div></header>`;
+  $('#barra').innerHTML = suelta ? '' : `<header class="barra"><div><a class="marca" href="#inicio">${logo()}</a><nav class="nav" aria-label="Principal">${NAV.map(([a, t]) => `<a href="#${a}"${a === k ? ' aria-current="page"' : ''}>${t}</a>`).join('')}</nav>${k === 'modelos' ? '<span class="ejemplo" style="background:var(--menta-s);color:var(--tinta)">Resultados reales</span>' : k === 'reglamento' ? '' : '<span class="ejemplo" id="origen"></span>'}</div></header>`;
+  origen(k);
   const viejo = $('#vista'), v = viejo.cloneNode(false); viejo.replaceWith(v);
   if (k === 'agente') agente(v); else V[k](v); document.body.classList.toggle('suelta', suelta);
   document.title = suelta ? 'TallyGuard' : `${NAV.find(n => n[0] === k)[1]} | TallyGuard`;

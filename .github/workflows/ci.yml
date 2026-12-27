@@ -84,6 +84,8 @@ jobs:
           curl -fsS localhost:3000/js/edificio.js -o /dev/null
           curl -fsS localhost:3000/api/predecir -H "content-type: application/json" \
             -d @backend/examples/transaccion_fraude.json | tee /dev/stderr | grep -q '"alerta":true'
+          curl -fsS localhost:3000/api/alertas | grep -q '"compras_revisadas":267'
+          curl -fsS localhost:3000/api/transacciones/TXN-00099804/explicacion | grep -q '"factores"'
       - name: Preguntarle al agente
         run: |
           curl -fsSN localhost:3000/api/agente/preguntar -H "content-type: application/json" \

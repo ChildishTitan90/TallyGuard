@@ -128,11 +128,12 @@ flowchart LR
 
 | Pieza | Carpeta | Estado |
 |---|---|:---:|
-| Página web | `public/`, `edificio-3d/`, `src/app/` | Prototipo en el repo, con casos de ejemplo |
+| Página web | `public/`, `edificio-3d/`, `src/app/` | Prototipo en el repo. Fraude, Turno y Agente usan datos reales del proyecto; Crédito, casos de ejemplo |
 | Políticas v0 | `backend/politicas/` | Borrador (TG-58) |
 | Contrato de la API | `docs/contrato_api.md` | Planeado |
-| API | `backend/api/` | Fraude (E32) hecho; crédito planeado |
-| Agente | `backend/agente/` | Reglamento hecho; falta conectar transacciones reales y el modelo de crédito (TG-60) |
+| API | `backend/api/` | Fraude (E32), bandeja de un día y razones con SHAP hechos; crédito planeado |
+| Explicación de fraude | `backend/api/explicacion.py`, [`docs/explicacion-fraude.md`](explicacion-fraude.md) | Hecho |
+| Agente | `backend/agente/` | Reglamento y fraude hechos; falta el modelo de crédito (TG-60) |
 | RAG: chunks con contexto | `backend/rag/indexar.py` | Hecho (TG-59) |
 | RAG: búsqueda híbrida | `backend/rag/buscar.py` | Hecha; la API usa solo palabras (TG-33) |
 | RAG: reranker | `backend/rag/reranker.py` | Planeado (TG-67) |
