@@ -1,5 +1,5 @@
 # backend de TallyGuard
-Aquí vive el Python de la app. La API de fraude sirve E32 con FastAPI. Las políticas están en `politicas/`.
+Aquí vive el Python de la app. La API de fraude sirve E32 con FastAPI. El agente está en `agente/`, el buscador en `rag/`, el examen en `eval/` y las políticas en `politicas/`.
 
 ## Arrancar la API de fraude
 
@@ -30,7 +30,33 @@ Invoke-RestMethod http://127.0.0.1:8000/transacciones/TXN-00099804/explicacion
 
 Las compras están en `casos/`, sin las columnas que dicen si fueron fraude. Para usar otro día está `scripts/extraer_dia.py`. El porqué de cada decisión está en [`docs/explicacion-fraude.md`](../docs/explicacion-fraude.md).
 
+## El agente
+
+Contesta preguntas sobre el reglamento con citas y avisa cada paso en vivo. Necesita PostgreSQL con pgvector;
+el del repo se enciende con `docker compose up -d base`.
+
+```powershell
+$env:DATABASE_URL = "postgresql://tallyguard:local@localhost:5432/tallyguard"
+uv run --locked python -m rag.indexar      # guarda el reglamento; repítelo si cambia
+uv run --locked main.py
+```
+
+| Variable | Para qué sirve |
+|---|---|
+| `DATABASE_URL` | Dirección de PostgreSQL. Sin ella el agente avisa que no puede responder y fraude sigue igual. |
+| `GOOGLE_API_KEY` | Opcional. Clave de Gemini para que un modelo de lenguaje redacte. Sin ella se muestra la regla textual. |
+| `TALLYGUARD_LLM` | Opcional. Modelo de Gemini; por defecto `gemini-3.5-flash-lite`. |
+| `TALLYGUARD_VECTORES` | `1` enciende la búsqueda por significado. Vuelve a indexar después. Usa cerca de 880 MB. |
+
+- `POST /agente/preguntar` recibe `{"pregunta": "..."}` y manda eventos: varios `paso` y al final `respuesta` o `error`.
+- `GET /agente/estado` dice qué piezas están conectadas.
+- `uv run --locked python -m eval.evaluar` corre el examen y escribe `reports/eval_rag.md`.
+
+El diseño y sus razones están en [`docs/rag.md`](../docs/rag.md).
+
 ## Pruebas
+
+Las pruebas de búsqueda se saltan si no hay `DATABASE_URL`.
 
 ```powershell
 uv run --locked python -m unittest discover -s tests

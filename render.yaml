@@ -16,3 +16,8 @@ services:
         sync: false
       - key: TALLYGUARD_MODELO_SHA256
         sync: false
+      # Dirección de PostgreSQL (Supabase) y clave de Gemini para el agente.
+      - key: DATABASE_URL
+        sync: false
+      - key: GOOGLE_API_KEY
+        sync: false

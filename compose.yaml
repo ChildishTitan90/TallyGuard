@@ -1,4 +1,4 @@
-# Levanta la página y la API juntas: docker compose up --build
+# Levanta la página, la API y la base del reglamento juntas: docker compose up --build
 services:
   web:
     build: .
@@ -9,9 +9,33 @@ services:
   api:
     build: ./backend
     ports: ["8000:8000"]
+    depends_on:
+      base: {condition: service_healthy}
     environment:
+      DATABASE_URL: postgresql://tallyguard:local@base:5432/tallyguard
+      # Opcional. Sin clave, el agente muestra el texto del reglamento.
+      GOOGLE_API_KEY: ${GOOGLE_API_KEY:-}
+      TALLYGUARD_LLM: ${TALLYGUARD_LLM:-}
       # Opcionales. Sin ellas se usa el modelo que esté en backend/artifacts/modelo-v1.
       TALLYGUARD_MODELO_URL: ${TALLYGUARD_MODELO_URL:-}
       TALLYGUARD_MODELO_SHA256: ${TALLYGUARD_MODELO_SHA256:-}
     volumes:
       - ./backend/artifacts:/app/artifacts
+
+  # Contraseña solo para tu computadora. El puerto queda abierto únicamente en esta máquina.
+  base:
+    image: pgvector/pgvector:pg17
+    ports: ["127.0.0.1:5432:5432"]
+    environment:
+      POSTGRES_USER: tallyguard
+      POSTGRES_PASSWORD: local
+      POSTGRES_DB: tallyguard
+    volumes:
+      - reglamento:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U tallyguard"]
+      interval: 3s
+      retries: 20
+
+volumes:
+  reglamento:

@@ -15,7 +15,13 @@ Estas instrucciones aplican a `backend/` y complementan el [AGENTS.md de la raí
 - [`api/main.py`](api/main.py) carga E32 al arrancar. `POST /predecir` recibe las 35 variables ya calculadas y devuelve `modelo`, `version`, `score`, `umbral` y `alerta`. `GET /health` comprueba que la API responde.
 - `GET /alertas` y `GET /transacciones/{folio}/explicacion` sirven un día del dataset (`casos/`). No agregues a esos archivos `is_fraud`, `fraud_type` ni `fraud_amount_lost`. Los efectos SHAP están en log-momios y suman el score junto con `score_base`.
 - Mantén la validación en [`schemas.py`](schemas.py). Construye la fila en el orden y con los tipos de la ficha. Usa el score de la clase positiva y la regla `score >= umbral`, con el umbral de la ficha.
-- Antes de cambiar los campos del endpoint, coordina el cambio con quienes mantienen el contrato de TG-47 y consumen la API. La búsqueda por folio cubre solo el día cargado y el agente queda pendiente. Cuando se implemente, recupera las variables requeridas antes de llamar al modelo. Mantén separados los contratos de fraude y crédito.
+- Antes de cambiar los campos del endpoint, coordina el cambio con quienes mantienen el contrato de TG-47 y consumen la API. La búsqueda por folio cubre solo el día cargado. Cuando se amplíe, recupera las variables requeridas antes de llamar al modelo. Mantén separados los contratos de fraude y crédito.
+
+## Agente y reglamento
+
+- `agente/grafo.py` define el ciclo y `agente/reglas_fijas.py` revisa citas y números. Toda respuesta redactada por el modelo de lenguaje pasa por esa revisión antes de salir.
+- El agente no calcula ni inventa: repite lo que devuelve una herramienta. Crédito responde "revisión humana" hasta que exista su modelo.
+- Si cambias `politicas/politicas_v0.md`, corre `python -m rag.indexar` y el examen (`python -m eval.evaluar`).
 
 ## Verificación
 

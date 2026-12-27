@@ -69,7 +69,8 @@ Lo hace el dueño del repo, porque los planes gratis conectan los repos de la pr
 1. Entra a [Render](https://dashboard.render.com/) con GitHub y dale acceso a este repo.
 2. Elige **New > Blueprint** y selecciona el repo. Render lee [`render.yaml`](../render.yaml).
 3. Pega el enlace en `TALLYGUARD_MODELO_URL` y la huella en `TALLYGUARD_MODELO_SHA256`.
-4. Al terminar, abre la dirección que te da Render con `/health` al final. Debe decir `{"status":"ok"}`.
+4. Opcional, para el agente: `DATABASE_URL` (PostgreSQL con pgvector, por ejemplo Supabase) y `GOOGLE_API_KEY`.
+5. Al terminar, abre la dirección que te da Render con `/health` al final. Debe decir `{"status":"ok"}`.
 
 ### 3. Página en Vercel
 
@@ -86,6 +87,7 @@ antes de unir algo a `main`.
 
 - La API se duerme tras 15 minutos sin uso y tarda cerca de un minuto en despertar. Ábrela antes de presentar.
 - Render da 512 MB de memoria. La API con E32 usó unos 240 MB en una prueba local.
+- El plan gratis de Gemini puede usar lo que se le envía para mejorar sus productos.
 - La API es pública y no pide contraseña. No le envíes datos reales de clientes.
 
 ## Cambiar de modelo

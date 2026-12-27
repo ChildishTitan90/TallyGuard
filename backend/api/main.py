@@ -11,6 +11,7 @@ import joblib
 import pandas as pd
 from pydantic import BaseModel
 
+from api.agente import crear_rutas
 from api.casos import cargar_dia
 from api.explicacion import Explicador
 from schemas import (
@@ -143,3 +144,6 @@ def explicacion(folio: str, request: Request) -> ExplicacionFraude:
             for v, e in sorted(efectos.items(), key=lambda par: -abs(par[1]))
         ],
     )
+
+
+app.include_router(crear_rutas(explicacion))

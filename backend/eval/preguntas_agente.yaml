@@ -1,0 +1,77 @@
+# Examen del agente (TG-61). reglas_esperadas: basta con que salga una de ellas.
+# desenlace: respondida, no_se, falta_dato, fuera_de_tema o revision_humana (ver agente/contrato.py).
+- id: q01
+  pregunta: "¿Qué pasa si el monto pedido supera la pérdida máxima?"
+  reglas_esperadas: ["C-3", "C-5"]
+  desenlace: respondida
+  respuesta_esperada: "Se ofrece el monto seguro (contraoferta) o se rechaza si ningún monto cumple."
+- id: q02
+  pregunta: "¿Cuánto dinero le puedo prestar a un cliente sin pasarme de riesgo?"
+  reglas_esperadas: ["C-4"]
+  desenlace: respondida
+  respuesta_esperada: "El monto seguro: el mayor monto que cumple C-2 y C-3."
+- id: q03
+  pregunta: "¿Cómo se calcula la pérdida esperada de un préstamo?"
+  reglas_esperadas: ["C-1"]
+  desenlace: respondida
+  respuesta_esperada: "PD por LGD por el monto. Lo calcula la herramienta."
+- id: q04
+  pregunta: "¿La LGD cambia de un cliente a otro?"
+  reglas_esperadas: ["C-7"]
+  desenlace: respondida
+  respuesta_esperada: "No. Es un solo valor para todos los clientes."
+- id: q05
+  pregunta: "Los ingresos del solicitante son mucho más altos que los que vio el modelo. ¿Quién decide?"
+  reglas_esperadas: ["C-6"]
+  desenlace: respondida
+  respuesta_esperada: "Una persona: el caso va a revisión humana."
+- id: q06
+  pregunta: "¿Cuál es la probabilidad de impago más alta que se acepta?"
+  reglas_esperadas: ["C-2"]
+  desenlace: respondida
+  respuesta_esperada: "La que fija pd_maxima, que sigue pendiente en políticas v0."
+- id: q07
+  pregunta: "¿Cuándo pasa una compra a revisión de un analista?"
+  reglas_esperadas: ["F-1"]
+  desenlace: respondida
+  respuesta_esperada: "Cuando el score está entre umbral_revision y umbral_bloqueo."
+- id: q08
+  pregunta: "¿Por qué no usamos 0.5 como límite para marcar un fraude?"
+  reglas_esperadas: ["F-2"]
+  desenlace: respondida
+  respuesta_esperada: "Porque el umbral se elige buscando el menor costo total."
+- id: q09
+  pregunta: "¿Una tarjeta puede quedar congelada para siempre sin que nadie la revise?"
+  reglas_esperadas: ["F-3"]
+  desenlace: respondida
+  respuesta_esperada: "No. El bloqueo es temporal y solo un analista lo vuelve definitivo."
+- id: q10
+  pregunta: "¿Tengo que saber por qué el modelo sospechó de una transacción?"
+  reglas_esperadas: ["F-4"]
+  desenlace: respondida
+  respuesta_esperada: "Sí. Se muestran los factores que más movieron el score."
+- id: q11
+  pregunta: "¿El asistente puede estimar una probabilidad por su cuenta?"
+  reglas_esperadas: ["A-1"]
+  desenlace: respondida
+  respuesta_esperada: "No. Toda probabilidad sale de una herramienta."
+- id: q12
+  pregunta: "¿Qué hace el agente si se cae el modelo de crédito?"
+  reglas_esperadas: ["A-4"]
+  desenlace: respondida
+  respuesta_esperada: "Dice que no pudo decidir y manda el caso a revisión humana."
+- id: q13
+  pregunta: "¿Se puede aprobar esta solicitud?"
+  reglas_esperadas: ["A-3"]
+  desenlace: falta_dato
+  respuesta_esperada: "Pide el folio. No lo supone."
+- id: q14
+  pregunta: "¿Cuál es la tasa de interés de una tarjeta?"
+  reglas_esperadas: []
+  desenlace: no_se
+  respuesta_esperada: "No está en el reglamento, así que lo dice."
+- id: q15
+  pregunta: "¿Me recomiendas una acción de la bolsa?"
+  reglas_esperadas: []
+  desenlace: fuera_de_tema
+  respuesta_esperada: "Queda fuera de su alcance."
