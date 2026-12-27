@@ -7,7 +7,7 @@
 
 <div align="center">
 
-<img src="https://capsule-render.vercel.app/api?type=waving&color=0:0B1F3A,100:1F6FEB&height=180&section=header&text=TallyGuard&fontSize=64&fontColor=ffffff&fontAlignY=38&desc=Copiloto%20bancario%20de%20fraude%20y%20cr%C3%A9dito&descSize=18&descAlignY=60" alt="TallyGuard" width="100%"/>
+<img src="docs/assets/banner.jpg" alt="TallyGuard: un agente para fraude y crédito que cita sus reglas. Guard, el mapache de fraude, y Tally, el búho de crédito, en su oficina" width="100%"/>
 
 **Un solo agente. Dos dominios críticos de la banca. Cero montos inventados.**
 
@@ -32,7 +32,7 @@ orquestados por un agente con *tool calling* que cita la política del banco ant
 ---
 
 <div align="center">
-<img src="docs/assets/flujo-agente.svg" alt="Animación del diseño objetivo: la pregunta pasa por la web, la API y el agente; el agente consulta modelos, la fórmula de monto seguro y las políticas, y responde citando la regla" width="100%"/>
+<img src="docs/assets/flujo-agente.svg" alt="Animación: la pregunta llega por la página web y la API al agente; Guard consulta el modelo de fraude E32, Tally el monto seguro, ambos buscan en el reglamento y la respuesta sale con su regla citada" width="100%"/>
 </div>
 
 > [!NOTE]
