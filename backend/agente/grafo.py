@@ -217,6 +217,7 @@ def crear_agente(
 
     def verificar(estado: Estado) -> dict:
         borrador, encontradas = estado["borrador"], estado["reglas"]
+        evaluacion = estado.get("evaluacion")
         if not borrador.hay_respuesta:
             return {"correccion": ""}
         with Paso("Verificó las citas") as paso:
@@ -234,6 +235,7 @@ def crear_agente(
         return {"correccion": "", "respuesta": Respuesta(
             respuesta=borrador.respuesta, citas=_citas(citas), desenlace="respondida", agente=_quien(estado),
             relacionadas=_citas([r for r in encontradas if r not in citas]), redactor=estado["redactor"],
+            folio=evaluacion.folio if evaluacion and evaluacion.alerta else None,
         )}
 
     def tras_decidir(estado: Estado) -> str:

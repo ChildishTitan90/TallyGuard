@@ -43,4 +43,5 @@ class Respuesta(BaseModel):
     desenlace: Desenlace
     agente: Literal["guard", "tally"] | None = None
     relacionadas: list[Cita] = []
+    folio: str | None = Field(default=None, description="Alerta que se puede abrir en la vista Fraude.")
     redactor: str | None = Field(default=None, description="Modelo que redactó. Vacío si es texto del reglamento.")

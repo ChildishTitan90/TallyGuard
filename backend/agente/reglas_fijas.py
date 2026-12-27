@@ -56,7 +56,7 @@ def explicar_fraude(e: EvaluacionFraude) -> Borrador:
     texto = (f"El modelo {e.modelo} le dio a {e.folio} un score de {e.score:.3f}, que alcanza el umbral de "
              f"revisión ({e.umbral:.3f}). La debe ver un analista antes de seguir. ")
     if e.factores:
-        texto += "Lo que más pesó fue: " + ", ".join(f"{f.nombre} ({f.valor})" for f in e.factores[:3]) + "."
+        texto += "Lo que más subió el score fue: " + ", ".join(f"{f.nombre} ({f.valor})" for f in e.factores[:3]) + "."
     else:
         texto += "La explicación de los factores no está disponible."
     return Borrador(hay_respuesta=True, respuesta=texto, citas=["F-1", "F-4"])

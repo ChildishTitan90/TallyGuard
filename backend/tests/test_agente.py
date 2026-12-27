@@ -4,14 +4,17 @@ import unittest
 from unittest.mock import Mock, patch
 
 from fastapi.testclient import TestClient
+import pandas as pd
 
 from agente.contrato import EvaluacionFraude
 from agente.grafo import conversar, crear_agente
 from agente.redactor import Borrador, Decision
+from agente.variables import describir
 from api.main import app
 from rag.base import SinBase
 from rag.buscar import ReglaEncontrada
 from rag.reglamento import leer_reglas
+from schemas import TransaccionFraude
 
 
 REGLAS = {
@@ -112,6 +115,7 @@ class PruebasRutas(unittest.TestCase):
         logging.disable(logging.CRITICAL)
         self.addCleanup(logging.disable, logging.NOTSET)
         self.enterContext(patch("api.main.cargar_fraude", return_value=(Mock(), Mock())))
+        self.enterContext(patch("api.main.preparar_dia"))
         self.enterContext(patch("api.agente.crear_redactor", return_value=None))
         self.cliente = self.enterContext(TestClient(app))
 
@@ -121,6 +125,26 @@ class PruebasRutas(unittest.TestCase):
         self.assertTrue(r.headers["content-type"].startswith("text/event-stream"))
         eventos = [json.loads(x.removeprefix("data: ")) for x in r.text.strip().split("\n\n")]
         self.assertEqual((eventos[0]["tipo"], eventos[-1]["tipo"]), ("paso", "error"))
+
+    def test_usa_la_explicacion_real_de_una_compra(self):
+        app.state.scores = pd.Series([0.261], ["TXN-00099998"])
+        app.state.compras = pd.DataFrame({"high_risk_country": [1], "distance_from_home_km": [2310.5]}, ["TXN-00099998"])
+        app.state.ficha_fraude = Mock(modelo="E32", version="prueba", umbral=0.02)
+        app.state.explicador = Mock()
+        app.state.explicador.explicar.return_value = 0.01, {"high_risk_country": 2.0, "distance_from_home_km": -1.0}
+        with patch("agente.grafo.por_id", side_effect=lambda ids: [REGLAS[i] for i in ids]):
+            finales = [
+                json.loads(self.cliente.post("/agente/preguntar", json={"pregunta": folio}).text.strip().split("data: ")[-1])
+                for folio in ("TXN-00099998", "TXN-00000000")
+            ]
+        self.assertIn("país de alto riesgo (sí).", finales[0]["respuesta"])
+        self.assertNotIn("distancia", finales[0]["respuesta"])
+        self.assertEqual(finales[0]["folio"], "TXN-00099998")
+        self.assertEqual(finales[1]["desenlace"], "falta_dato")
+
+    def test_hay_nombre_para_cada_variable_del_modelo(self):
+        for nombre, campo in TransaccionFraude.model_fields.items():
+            self.assertTrue(describir(nombre, "x" if campo.annotation is str else 1)[0])
 
     def test_rechaza_preguntas_vacias_o_enormes(self):
         for pregunta in ("", "a" * 501):

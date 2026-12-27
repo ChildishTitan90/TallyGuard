@@ -3,6 +3,8 @@ import { ALERTAS, SOLICITUDES, UMBRAL, CREDITO, evaluar, mxn, pct } from './dato
 
 // Guion de demostración. Los pasos y nombres de herramienta son los de docs/arquitectura.md.
 const PREG = ['¿Por qué se detuvo la compra T-88214?', '¿Puedo prestar $180,000 en la solicitud S-2041?', '¿Quién puede volver definitivo un bloqueo?', '¿Qué pasa si el modelo de crédito no responde?', '¿Me recomiendas una acción de la bolsa?'];
+// Con la API conectada, la primera pregunta usa una compra real del día cargado.
+const REAL = '¿Por qué se marcó la compra TXN-00099804?';
 export function responder(q) {
   const t = q.toLowerCase(), idF = t.match(/t-\d{5}/)?.[0].toUpperCase(), idC = t.match(/s-\d{4}/)?.[0].toUpperCase();
   const a = ALERTAS.find(x => x.id === idF), s = SOLICITUDES.find(x => x.id === idC);
@@ -40,7 +42,7 @@ async function* enVivo(p) {
         const e = JSON.parse(x.replace(/^data: /, ''));
         if (e.tipo === 'paso') yield e;
         else if (e.tipo === 'error') { yield falla(e.detalle); return; }
-        else { yield { final: { q: e.agente, html: md(e.respuesta), c: e.citas.map(c => c.regla_id), rel: e.relacionadas.map(c => c.regla_id), redactor: e.redactor, literal: e.desenlace === 'respondida' && !e.redactor } }; return; }
+        else { yield { final: { q: e.agente, html: md(e.respuesta), c: e.citas.map(c => c.regla_id), rel: e.relacionadas.map(c => c.regla_id), redactor: e.redactor, literal: e.desenlace === 'respondida' && !e.redactor && !e.folio, ir: e.folio && ['#fraude', e.folio, 'Abrir el caso'] } }; return; }
       }
     }
   } catch (error) { console.error('Se cortó la respuesta del agente:', error); }
@@ -54,8 +56,9 @@ const actividad = (d, t = '') => /^Redact/.test(t) ? 'escribir' : /simular_/.tes
 const haciendo = t => t.replace(/^El modelo no respondió/, 'Esperando al modelo').replace(/^(Llam|Busc|Verific|Calcul|Revis|Redact)ó/, '$1ando');
 import { quieto } from './mov.js';
 const estado = { hilo: [], q: 'guard', real: false };
+const preguntas = () => estado.real ? [REAL, ...PREG.slice(1)] : PREG;
 export function agente(v) {
-  v.innerHTML = `<div class="ag cuarto"><div class="escena"></div><aside id="a-l"><h1></h1><p class="ahora" id="a-e"></p></aside><section class="chat" aria-label="Conversación"><div class="hilo" id="a-h" aria-live="polite" tabindex="0"></div><div class="entrada"><div class="sug">${PREG.map(p => `<button>${esc(p)}</button>`).join('')}</div><form><input type="text" id="a-q" placeholder="Pregunta por una compra, una solicitud o una regla" aria-label="Pregunta" autocomplete="off"><button class="btn pri">${ico('enviar')}<span>Enviar</span></button></form></div></section></div>`;
+  v.innerHTML = `<div class="ag cuarto"><div class="escena"></div><aside id="a-l"><h1></h1><p class="ahora" id="a-e"></p></aside><section class="chat" aria-label="Conversación"><div class="hilo" id="a-h" aria-live="polite" tabindex="0"></div><div class="entrada"><div class="sug">${preguntas().map(p => `<button>${esc(p)}</button>`).join('')}</div><form><input type="text" id="a-q" placeholder="Pregunta por una compra, una solicitud o una regla" aria-label="Pregunta" autocomplete="off"><button class="btn pri">${ico('enviar')}<span>Enviar</span></button></form></div></section></div>`;
   const H = $('#a-h'), E = $('.escena', v); let rapido = false, sigue = () => {};
   const pausa = ms => rapido || quieto.matches ? Promise.resolve() : new Promise(r => { const t = setTimeout(r, ms); sigue = () => { clearTimeout(t); r(); }; });
   // Todas las escenas de un agente quedan montadas; cambiar de actividad es solo cambiar cuál se ve.
@@ -71,7 +74,7 @@ export function agente(v) {
   const paso = ([t, d, mal], fin = true) => `<li class="${mal && fin ? 'mal' : ''}">${fin ? ico(mal ? 'mal' : 'ok') : ico('gira', 'gira')}<span>${esc(fin ? t : haciendo(t))}<br><code class="${mal && fin ? 'mal' : 'sec'}">${esc(fin || /\(\)$/.test(d) ? d : '')}</code></span></li>`;
   const origen = r => r.ejemplo ? 'Respuesta de ejemplo' : r.redactor ? `Redactó ${esc(r.redactor)}` : r.literal ? 'Texto del reglamento' : '';
   const acciones = r => r.error ? '' : `<div class="acc">${r.c.map(cita).join('')}<span class="sec chico" style="align-self:center">${['Políticas v0', origen(r)].filter(Boolean).join(' · ')}</span>${r.ir ? `<a class="btn" style="min-height:36px;padding:4px 14px" href="${r.ir[0]}" data-abre="${r.ir[1]}">${r.ir[2]}${ico('ir')}</a>` : ''}</div>${r.rel?.length ? `<div class="acc"><span class="sec chico" style="align-self:center">También se encontró</span>${r.rel.map(cita).join('')}</div>` : ''}`;
-  const dibuja = () => { H.innerHTML = estado.hilo.length ? estado.hilo.map(x => `<p class="yo">${esc(x.p)}</p><div class="res"><ol class="pasos">${x.r.pasos.map(p => paso(p)).join('')}</ol><div class="resp">${x.r.html}</div>${acciones(x.r)}</div>`).join('') : `<div class="resp"><h2 style="margin-bottom:8px">¿Qué caso revisamos?</h2><p class="sec">Escribe un folio o elige una pregunta. Verás qué herramienta se consulta y qué regla respalda la respuesta. ${estado.real ? 'Las preguntas sobre el reglamento las contesta el agente real. Los folios de esta lista siguen un guion con datos de ejemplo.' : 'En este prototipo las respuestas siguen un guion con datos de ejemplo.'}</p><div class="pregs">${PREG.map(p => `<button><span>${esc(p)}</span>${ico('ir')}</button>`).join('')}</div></div>`; H.scrollTop = estado.hilo.length ? H.scrollHeight : 0; };
+  const dibuja = () => { H.innerHTML = estado.hilo.length ? estado.hilo.map(x => `<p class="yo">${esc(x.p)}</p><div class="res"><ol class="pasos">${x.r.pasos.map(p => paso(p)).join('')}</ol><div class="resp">${x.r.html}</div>${acciones(x.r)}</div>`).join('') : `<div class="resp"><h2 style="margin-bottom:8px">¿Qué caso revisamos?</h2><p class="sec">Escribe un folio o elige una pregunta. Verás qué herramienta se consulta y qué regla respalda la respuesta. ${estado.real ? 'Las preguntas sobre el reglamento las contesta el agente real. Los folios TXN usan el modelo E32. Los folios S y T son de ejemplo y siguen un guion.' : 'En este prototipo las respuestas siguen un guion con datos de ejemplo.'}</p><div class="pregs">${preguntas().map(p => `<button><span>${esc(p)}</span>${ico('ir')}</button>`).join('')}</div></div>`; H.scrollTop = estado.hilo.length ? H.scrollHeight : 0; };
   // Escribe el HTML palabra por palabra sin romper las etiquetas.
   const escribe = async (caja, html) => {
     caja.innerHTML = html; const w = document.createTreeWalker(caja, NodeFilter.SHOW_TEXT), T = []; while (w.nextNode()) T.push([w.currentNode, w.currentNode.data]);
@@ -100,5 +103,5 @@ export function agente(v) {
   v.onclick = e => { if (e.target.closest('[data-salta]')) { e.preventDefault(); rapido = true; return sigue(); } const b = e.target.closest('.sug button,.pregs button'); if (b) preguntar(b.textContent); };
   $('form', v).onsubmit = e => { e.preventDefault(); if (rapido && $('#a-q').disabled) return; const p = $('#a-q').value; $('#a-q').value = ''; preguntar(p); };
   lado(estado.q); dibuja();
-  conectado().then(si => { if (si !== estado.real) { estado.real = si; if (H.isConnected && !estado.hilo.length && !H.hasAttribute('aria-busy')) dibuja(); } });
+  conectado().then(si => { if (si !== estado.real) { estado.real = si; const b = $('.sug button', v); if (b) b.textContent = preguntas()[0]; if (H.isConnected && !estado.hilo.length && !H.hasAttribute('aria-busy')) dibuja(); } });
 }
