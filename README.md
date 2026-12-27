@@ -94,21 +94,9 @@ Este repo es la **app**: página web en Next.js y `backend/` en Python. Los mode
 Más diagramas (secuencia, decisión de crédito, decisión de fraude y despliegue) en
 [`docs/arquitectura.md`](docs/arquitectura.md).
 
-```mermaid
-flowchart LR
-    U([Analista]) --> WEB[Página web<br/>Next.js]
-    WEB --> API[FastAPI<br/>backend/api]
-    API --> AG{{Agente LangGraph<br/>tool calling + límites}}
-
-    AG -->|"evaluar_riesgo_fraude()"| F[Modelo de fraude]
-    AG -->|"evaluar_solicitud_credito()"| PD[Modelo PD]
-    AG -->|"simular_contraoferta_credito()"| EL[Monto seguro<br/>PD × LGD × monto]
-    AG -->|"consultar_politica_bancaria()"| RAG[(PostgreSQL + pgvector<br/>búsqueda con cita)]
-
-    PD --> EL
-    REL[[Release modelo-vX<br/>tallyguard-models]] -.-> F
-    REL -.-> PD
-```
+<div align="center">
+<img src="docs/assets/arquitectura.svg" alt="Arquitectura: el analista usa la página en Next.js, que llama al backend en FastAPI. El agente, con Guard y Tally, consulta el modelo de fraude E32, que llega del release de tallyguard-models, y el buscador del reglamento en PostgreSQL. El modelo de crédito está en experimentos y el monto seguro está planeado" width="100%"/>
+</div>
 
 **Principios de arquitectura**
 
@@ -257,28 +245,17 @@ Plan de trabajo hasta la entrega del **26 de enero de 2027**.
 
 | Semanas | Hasta | Entregable | Estado |
 |---|---|---|:---:|
-| **1–2** | 9 dic 2026 | Fraude v1: partición temporal, pipeline sin fuga, modelos del curso + LightGBM, pruebas con pytest y CI con ruff en GitHub Actions | En progreso |
-| **3–4** | 23 dic 2026 | Crédito: modelo de PD, pérdida esperada y monto seguro; explicaciones con SHAP en ambos dominios | Planeado |
-| **5–6** | 6 ene 2027 | MLflow para experimentos y registro de modelos; API con FastAPI | Planeado |
-| **7–8** | 20 ene 2027 | Agente en LangGraph y RAG con pgvector, con su set de evaluación | Planeado |
-| **Última** | 26 ene 2027 | Demo desplegado, README final con métricas reales y video corto | Planeado |
+| **1–2** | 9 dic 2026 | Fraude v1: partición temporal, pipeline sin fuga, modelos del curso + LightGBM, pruebas con pytest y CI con ruff en GitHub Actions | Hecho |
+| **3–4** | 23 dic 2026 | Crédito: modelo de PD, pérdida esperada y monto seguro; explicaciones con SHAP en ambos dominios | En progreso |
+| **5–6** | 6 ene 2027 | MLflow para experimentos y registro de modelos; API con FastAPI | En progreso |
+| **7–8** | 20 ene 2027 | Agente en LangGraph y RAG con pgvector, con su set de evaluación | En progreso |
+| **Última** | 26 ene 2027 | Demo desplegado, README final con métricas reales y video corto | En progreso |
 
 Opcional si el calendario lo permite: búsqueda de hiperparámetros con Optuna.
 
-```mermaid
-gantt
-    title TallyGuard hasta la entrega
-    dateFormat YYYY-MM-DD
-    axisFormat %d %b
-    section Modelos
-    Fraude v1 + LightGBM + pytest y CI :a1, 2026-11-26, 2026-12-09
-    Crédito PD + pérdida esperada + SHAP :a2, after a1, 2026-12-23
-    section Plataforma
-    MLflow y FastAPI                   :a3, after a2, 2027-01-06
-    Agente LangGraph y RAG pgvector    :a4, after a3, 2027-01-20
-    section Entrega
-    Demo + README final + video :a5, after a4, 2027-01-26
-```
+<div align="center">
+<img src="docs/assets/cronograma.svg" alt="Cronograma con las fechas de la tabla: fraude está hecho; crédito, API y MLflow, agente y reglamento, y entrega están en progreso" width="100%"/>
+</div>
 
 ## Decisiones y limitaciones
 
