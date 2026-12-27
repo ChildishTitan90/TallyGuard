@@ -149,7 +149,7 @@ mejoras que caben en PostgreSQL + pgvector + LangGraph. Detalle en [`docs/rag.md
 | **Crédito** | Modelo de PD entrenado con **todos** los préstamos cerrados | Planeado |
 | | Pérdida esperada `PD × LGD × monto` y monto seguro por política | Planeado |
 | | Contraofertas *what-if* (monto, plazo) | Planeado |
-| **Explicabilidad** | SHAP global y por predicción | Planeado |
+| **Explicabilidad** | SHAP por predicción sobre E32 completo ([decisión](docs/explicacion-fraude.md)); SHAP global y crédito, planeados | Fraude hecho |
 | **MLOps** | Seguimiento de experimentos y registro de modelos con MLflow | Planeado |
 | **Agente** | Agente en LangGraph con 4 herramientas tipadas | Planeado |
 | | RAG sobre políticas: chunks con contexto y búsqueda híbrida (texto completo + pgvector, RRF) | Planeado |

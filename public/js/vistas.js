@@ -1,11 +1,12 @@
 import { maletin, abreMaletin } from './maletin.js';
 import { $, $$, esc, ico, logo, est, cita, cara, mascota, md, aviso, grafica, anillo, escena } from './ui.js';
 import { REGLAS, PARAMETROS, EXPERIMENTOS } from './reales.js';
-import { ALERTAS, SOLICITUDES, CREDITO, UMBRAL, PRUEBA, POR_HORA, zona, evaluar, pd, mxn, pct } from './datos.js';
+import { SOLICITUDES, CREDITO, UMBRAL, PRUEBA, zona, evaluar, pd, mxn, pct } from './datos.js';
+import { bandeja, alertas, suma, lista as hayLista, fechaLarga, porHora, usar, cargar, reintentar, explicar, yaExplicada } from './alertas.js';
 
 // Decisiones tomadas en esta visita: id -> texto
 export const hecho = { fraude: {}, credito: {} };
-const pendientesF = () => ALERTAS.filter(a => !hecho.fraude[a.id]);
+const pendientesF = () => alertas().filter(a => !hecho.fraude[a.id]);
 const pendientesC = () => SOLICITUDES.filter(s => !hecho.credito[s.id]);
 
 export { inicio } from './portada.js';
@@ -20,50 +21,87 @@ export function acceso(v) {
 
 /* ---------- turno ---------- */
 export function turno(v) {
-  const F = pendientesF(), C = pendientesC(), max = Math.max(...POR_HORA.map(x => x[1]));
-  const cola = [...F.map(a => ({ h: `#fraude`, id: a.id, q: 'guard', t: `${a.comercio}, ${mxn(a.monto)}`, d: `Score ${a.score.toFixed(3)}, ${a.hora}`, e: zona(a.score), p: { bloquear: 3e6, revisar: 1e6 }[zona(a.score)] + a.monto })),
+  const lee = hayLista(), falla = !lee && bandeja.estado === 'falla', F = pendientesF(), C = pendientesC(), horas = porHora(), max = Math.max(1, ...horas.map(x => x[1]));
+  if (!lee && !falla) cargar().then(() => { if (v.isConnected && location.hash === '#turno') turno(v); });
+  const deFraude = lee ? `<b class="num">${F.length}</b>${F.length === 1 ? 'alerta' : 'alertas'} de fraude` : falla ? 'El modelo de fraude no responde' : 'Leyendo las alertas';
+  const cola = [...F.map(a => ({ h: `#fraude`, id: a.id, s: a.score, q: 'guard', t: `${a.comercio}, ${a.dinero}`, d: `Score ${a.score.toFixed(3)}, ${a.hora}`, e: zona(a.score), p: { bloquear: 3e6, revisar: 1e6 }[zona(a.score)] + a.score * 1e5 })),
     ...C.map(s => { const r = evaluar(s); return { h: '#credito', id: s.id, q: 'tally', t: `Solicitud ${s.id}, ${mxn(s.monto)}`, d: s.destino, e: r.r, p: (r.r === 'humana' ? 2e6 : 0) + s.monto }; })].sort((a, b) => b.p - a.p).slice(0, 7);
-  v.innerHTML = `<div class="app"><div class="cab"><div><h1>${F.length + C.length ? `${F.length + C.length} casos esperan tu decisión` : 'No queda nada por decidir'}</h1><p>Martes 22 de diciembre, turno de la mañana</p></div></div>
-  <div class="turno"><div><div class="duo"><a href="#fraude" class="cuarto">${escena('guard', 'modelo')}<strong><b class="num">${F.length}</b>${F.length === 1 ? 'alerta' : 'alertas'} de fraude</strong><span class="ir">Abrir bandeja ${ico('ir')}</span></a><a href="#credito" class="cuarto">${escena('tally', 'modelo')}<strong><b class="num">${C.length}</b>${C.length === 1 ? 'solicitud' : 'solicitudes'} de crédito</strong><span class="ir">Abrir solicitudes ${ico('ir')}</span></a></div>
-    <h2>Empieza por aquí</h2><p class="sec" style="margin:4px 0 14px">Primero los bloqueos y lo que solo puede decidir una persona.</p><div class="lista-t">${cola.map(c => `<a class="fila" href="${c.h}" data-abre="${c.id}"><span class="s-${c.e}">${anillo(c.id, 44)}</span><span><b>${esc(c.t)}</b><span class="sec num">${esc(c.d)}</span></span>${est(c.e)}</a>`).join('') || '<p class="vacio"><b>Turno al día</b>Las alertas nuevas aparecerán aquí.</p>'}</div></div>
-  <div class="lado"><section><h2>Alertas por hora</h2><div class="horas" role="img" aria-label="${POR_HORA.map(x => `${x[0]} horas: ${x[1]}`).join(', ')}">${POR_HORA.map(([h, n]) => `<div><b class="num">${n}</b><i style="height:${n / max * 100}px"></i><span class="sec">${h}:00</span></div>`).join('')}</div></section>
+  v.innerHTML = `<div class="app"><div class="cab"><div><h1>${F.length + C.length ? `${F.length + C.length} casos esperan tu decisión` : 'No queda nada por decidir'}</h1><p>${bandeja.modo === 'real' && lee ? `Operaciones del ${fechaLarga()}` : 'Martes 22 de diciembre, turno de la mañana'}</p></div></div>
+  <div class="turno"><div><div class="duo"><a href="#fraude" class="cuarto">${escena('guard', falla ? 'falla' : 'modelo')}<strong>${deFraude}</strong><span class="ir">Abrir bandeja ${ico('ir')}</span></a><a href="#credito" class="cuarto">${escena('tally', 'modelo')}<strong><b class="num">${C.length}</b>${C.length === 1 ? 'solicitud' : 'solicitudes'} de crédito</strong><span class="ir">Abrir solicitudes ${ico('ir')}</span></a></div>
+    <h2>Empieza por aquí</h2><p class="sec" style="margin:4px 0 14px">Primero los bloqueos y lo que solo puede decidir una persona.</p><div class="lista-t">${cola.map(c => `<a class="fila" href="${c.h}" data-abre="${c.id}"><span class="s-${c.e}">${anillo(c.s ?? c.id, 44)}</span><span><b>${esc(c.t)}</b><span class="sec num">${esc(c.d)}</span></span>${est(c.e)}</a>`).join('') || '<p class="vacio"><b>Turno al día</b>Las alertas nuevas aparecerán aquí.</p>'}</div></div>
+  <div class="lado">${lee ? `<section><h2>Alertas por hora</h2><div class="horas" role="img" aria-label="${horas.map(x => `desde las ${x[0]}:00: ${x[1]}`).join(', ')}">${horas.map(([h, n]) => `<div><b class="num">${n}</b><i style="height:${n / max * 100}px"></i><span class="sec">${h}:00</span></div>`).join('')}</div></section>` : ''}
     <section><h2>Capacidad del día</h2><dl class="kv"><dt>Alertas esperadas</dt><dd>71</dd><dt>Revisiones por analista</dt><dd>56</dd><dt>Analistas necesarios</dt><dd>1.3</dd></dl><p class="chico sec" style="margin-top:12px">Con el umbral 0.020 y 8.5 minutos por alerta, según la revisión de umbrales del equipo.</p></section>
-    <section><h2>Servicios</h2><dl class="kv"><dt>Modelo de fraude E32</dt><dd>Entrenado</dd><dt>Modelo de crédito</dt><dd>En desarrollo</dd><dt>Reglamento</dt><dd>Versión 0</dd></dl></section></div></div></div>`;
+    <section><h2>Servicios</h2><dl class="kv"><dt>Modelo de fraude E32</dt><dd>${falla ? 'Sin respuesta' : bandeja.dia ? 'En línea' : bandeja.modo === 'ejemplo' ? 'Con ejemplos' : 'Conectando'}</dd><dt>Modelo de crédito</dt><dd>En desarrollo</dd><dt>Reglamento</dt><dd>Versión 0</dd></dl></section></div></div></div>`;
 }
 
 /* ---------- fraude ---------- */
 const pos = s => (Math.log10(Math.min(1, Math.max(.002, s))) + 2.7) / 2.7 * 100;
 export function escala(s) {
   const a = pos(UMBRAL.revision), b = pos(UMBRAL.bloqueo), x = pos(s);
-  return `<div class="escala" role="img" aria-label="Score ${s.toFixed(3)}. Se revisa desde ${UMBRAL.revision.toFixed(3)} y se bloquea desde ${UMBRAL.bloqueo.toFixed(2)}."><div class="z" style="left:0;width:${a}%">Aprobar</div><div class="z" style="left:${a}%;width:${b - a}%">Revisar</div><div class="z" style="left:${b}%;width:${100 - b}%">Bloquear</div><span class="u num" style="left:${a}%">0.020</span><span class="u num" style="left:${b}%">0.30<br>ejemplo</span><span class="s num" style="left:${Math.min(93, Math.max(7, x))}%">${s.toFixed(3)}</span></div>`;
+  return `<div class="escala" role="img" aria-label="Score ${s.toFixed(3)}. Se revisa desde ${UMBRAL.revision.toFixed(3)} y se bloquea desde ${UMBRAL.bloqueo.toFixed(2)}."><div class="z" style="left:0;width:${a}%">Aprobar</div><div class="z" style="left:${a}%;width:${b - a}%">Revisar</div><div class="z" style="left:${b}%;width:${100 - b}%">Bloquear</div><span class="u num" style="left:${a}%">${UMBRAL.revision.toFixed(3)}</span><span class="u num" style="left:${b}%">0.30<br>ejemplo</span><span class="s num" style="left:${Math.min(93, Math.max(7, x))}%">${s.toFixed(3)}</span></div>`;
 }
-const factores = l => { const m = Math.max(...l.map(x => Math.abs(x.e)), 1.4); return `<div class="fac">${l.map(x => `<div>${esc(x.n)}<br><span class="sec num">${esc(x.v)}</span></div><div class="b" role="img" aria-label="${x.e > 0 ? 'Sube' : 'Baja'} el score"><i class="${x.e < 0 ? 'n' : ''}" style="width:${x.e < 0 ? Math.abs(x.e) / m * 58 : x.e / m * 68}%"></i></div>`).join('')}</div>`; };
-const F = { sel: ALERTAS[0].id, tab: 'todas', q: '', abierto: false };
-export const verAlerta = id => { F.sel = id; F.tab = 'todas'; F.q = ''; F.abierto = true; };
+const veces = e => `${e < 0 ? '÷' : '×'}${Math.exp(Math.abs(e)).toFixed(1)}`;
+const factores = (l, mide) => { const m = Math.max(...l.map(x => Math.abs(x.e)), 1.4); return `<div class="fac">${l.map(x => `<div>${esc(x.n)}<br><span class="sec num">${esc(x.v)}${mide ? `, <b>${veces(x.e)}</b>` : ''}</span></div><div class="b" role="img" aria-label="${x.e > 0 ? 'Sube' : 'Baja'} el score"><i class="${x.e < 0 ? 'n' : ''}" style="width:${x.e < 0 ? Math.abs(x.e) / m * 58 : x.e / m * 68}%"></i></div>`).join('')}</div>`; };
+const F = { sel: null, tab: 'todas', q: '', abierto: false };
+// Los folios T-00000 son del guion de ejemplo; los TXN-00000000 son del dataset.
+export const verAlerta = id => { usar(id.startsWith('TXN-') ? 'real' : 'ejemplo'); F.sel = id; F.tab = 'todas'; F.q = ''; F.abierto = true; };
+const minus = t => t[0].toLowerCase() + t.slice(1);
 export function fraude(v) {
-  v.innerHTML = `<div class="app"><div class="cab"><div><h1>Fraude</h1><p id="f-res"></p></div></div><div class="md"><div class="izq"><div class="herr"><input type="search" id="f-q" placeholder="Comercio, cliente o folio" aria-label="Buscar alertas"><div class="tabs" role="group" aria-label="Filtrar">${[['todas', 'Por decidir'], ['bloquear', 'Bloqueadas'], ['hechas', 'Resueltas']].map(([k, t]) => `<button data-tab="${k}">${t}</button>`).join('')}</div></div><ul class="bandeja" id="f-l"></ul><p class="chico sec" style="margin-top:10px">Teclas J y K para moverte por la lista.</p></div><section class="der-p" id="f-d" aria-live="polite"></section></div></div>`;
-  const visibles = () => ALERTAS.filter(a => (F.tab === 'hechas' ? hecho.fraude[a.id] : !hecho.fraude[a.id]) && (F.tab !== 'bloquear' || zona(a.score) === 'bloquear') && (a.comercio + a.cliente + a.id).toLowerCase().includes(F.q.toLowerCase())).sort((a, b) => b.score - a.score);
+  if (!hayLista()) {
+    const falla = bandeja.estado === 'falla';
+    v.innerHTML = `<div class="app"><div class="cab"><div><h1>Fraude</h1></div></div><div class="firma cuarto" aria-live="polite">${escena('guard', falla ? 'falla' : 'modelo')}<div><h3>Guard</h3><p>${falla ? 'El modelo de fraude no respondió, así que no tengo alertas que mostrarte. No voy a inventar un score.' : 'Estoy pasando las compras del día por el modelo de fraude.'}</p>${falla ? `<div class="cits">${cita('A-4')}</div><div class="acc" style="margin-top:16px"><button class="btn pri" data-otra>Intentar de nuevo</button><button class="btn" data-ejemplo>Ver casos de ejemplo</button></div>` : ''}</div></div></div>`;
+    v.onclick = e => { if (e.target.closest('[data-ejemplo]')) { usar('ejemplo'); fraude(v); } else if (e.target.closest('[data-otra]')) { reintentar(); fraude(v); } };
+    if (!falla) cargar().then(() => { if (v.isConnected && location.hash === '#fraude') fraude(v); });
+    return;
+  }
+  const real = bandeja.modo === 'real';
+  v.innerHTML = `<div class="app"><div class="cab"><div><h1>Fraude</h1><p id="f-res"></p></div></div><div class="md"><div class="izq"><div class="herr"><input type="search" id="f-q" placeholder="Comercio, cliente o folio" aria-label="Buscar alertas"><div class="tabs" role="group" aria-label="Filtrar">${[['todas', 'Por decidir'], ['bloquear', 'Bloqueadas'], ['hechas', 'Resueltas']].map(([k, t]) => `<button data-tab="${k}">${t}</button>`).join('')}</div></div><ul class="bandeja" id="f-l"></ul><p class="chico sec" style="margin-top:10px">Teclas J y K para moverte por la lista.</p>${real ? `<p class="chico sec" style="margin-top:10px">Son las compras del ${fechaLarga()} en un dataset sintético, en dólares. El modelo final también aprendió de ese día: esta bandeja muestra cómo trabaja, no mide qué tan bien acierta.</p>` : '<button class="btn" data-real style="margin-top:14px">Ver las alertas del modelo</button>'}</div><section class="der-p" id="f-d"></section></div></div>`;
+  const visibles = () => alertas().filter(a => (F.tab === 'hechas' ? hecho.fraude[a.id] : !hecho.fraude[a.id]) && (F.tab !== 'bloquear' || zona(a.score) === 'bloquear') && (a.comercio + a.lugar + a.cliente + a.id).toLowerCase().includes(F.q.toLowerCase())).sort((a, b) => b.score - a.score);
   const lista = () => {
     const L = visibles(); if (!L.some(a => a.id === F.sel)) F.sel = L[0]?.id;
-    const n = pendientesF(); $('#f-res').textContent = n.length ? `${n.length} por decidir. Suman ${mxn(n.reduce((s, a) => s + a.monto, 0))}.` : 'Todas las alertas tienen decisión.';
+    const n = pendientesF(), caja = $('#f-l'), alto = caja.scrollTop; $('#f-res').textContent = `${real ? `${bandeja.dia.compras_revisadas} compras revisadas, ${alertas().length} alertas. ` : ''}${n.length ? `${n.length} por decidir. Suman ${suma(n)}.` : 'Todas las alertas tienen decisión.'}`;
     $$('[data-tab]', v).forEach(b => b.setAttribute('aria-pressed', b.dataset.tab === F.tab));
-    $('#f-l').innerHTML = L.map(a => `<li><button data-id="${a.id}" aria-current="${a.id === F.sel}"><i class="s-${zona(a.score)}">${anillo(a.id, 42)}</i><b>${esc(a.comercio)}</b><span class="m num">${mxn(a.monto)}</span><span class="d num">${a.hora}, ${esc(a.ciudad)}</span><span class="d num">${hecho.fraude[a.id] || 'Score ' + a.score.toFixed(3)}</span></button></li>`).join('') || `<li class="vacio"><b>${F.q ? 'Sin coincidencias' : 'Lista vacía'}</b>${F.q ? 'Prueba con otro comercio, cliente o folio.' : 'No hay alertas en este grupo.'}</li>`;
-    caso();
+    caja.innerHTML = L.map(a => `<li><button data-id="${a.id}" aria-current="${a.id === F.sel}"><i class="s-${zona(a.score)}">${anillo(a.score, 42)}</i><b>${esc(a.comercio)}</b><span class="m num">${a.dinero}</span><span class="d num">${a.hora}, ${esc(a.lugar)}</span><span class="d num">${hecho.fraude[a.id] || 'Score ' + a.score.toFixed(3)}</span></button></li>`).join('') || `<li class="vacio"><b>${F.q ? 'Sin coincidencias' : 'Lista vacía'}</b>${F.q ? 'Prueba con otro comercio, cliente o folio.' : 'No hay alertas en este grupo.'}</li>`;
+    caja.scrollTop = alto; caso();
+  };
+  // Guard y las razones se pintan aparte: con el modelo real tardan un par de segundos.
+  const guard = (a, clip, texto, reglas) => { $('#f-g').innerHTML = `${escena('guard', clip)}<div><h3>Guard</h3><p>${texto}</p><div class="cits">${reglas.map(cita).join('')}</div></div>`; };
+  const listo = (a, base, fac) => {
+    const bloqueo = zona(a.score) === 'bloquear', sube = fac.filter(x => x.e > 0 && !x.n.startsWith('Las otras')).slice(0, 2).map(x => `${minus(x.n)} (${x.v})`).join(' y ');
+    $('#f-f').innerHTML = `<p class="sec chico" style="margin-top:4px">${base === null ? 'A la derecha lo sube, a la izquierda lo baja.' : `Una compra típica de ese día parte de ${base.toFixed(3)}. Cada razón multiplica (×) o divide (÷) los momios de fraude hasta llegar a ${a.score.toFixed(3)}.`}</p>${factores(fac, base !== null)}`;
+    guard(a, hecho.fraude[a.id] ? 'espera' : bloqueo ? 'leer' : 'modelo', `${bloqueo ? `Detuve esta compra porque su score llegó a ${a.score.toFixed(3)}. El bloqueo es temporal y solo tú puedes volverlo definitivo.` : `Marqué esta compra porque su score es ${a.score.toFixed(3)} y se revisa desde ${UMBRAL.revision.toFixed(3)}. Espera tu decisión.`}${sube ? ` Lo que más lo subió: ${esc(sube)}.` : ''}`, ['F-1', ...(bloqueo ? ['F-3'] : []), 'F-4']);
+  };
+  const razones = async a => {
+    if (!real) return listo(a, null, a.fac);
+    const ya = yaExplicada(a.id); if (ya) return listo(a, ya.base, ya.fac);
+    const sigue = () => v.isConnected && $('#f-f')?.dataset.de === a.id;
+    $('#f-f').innerHTML = `<p class="sec chico" style="margin-top:12px">${ico('gira', 'gira')} Calculando las razones</p>`;
+    guard(a, 'calcular', `El score es ${a.score.toFixed(3)}. Estoy cambiando los datos de la compra uno por uno para ver cuáles lo movieron.`, ['F-4']);
+    await new Promise(k => setTimeout(k, 250)); if (!sigue()) return; // Al pasar rápido por la lista no se pide cada caso.
+    try { const r = await explicar(a.id); if (sigue()) listo(a, r.base, r.fac); }
+    catch (e) {
+      console.error(e); if (!sigue()) return;
+      $('#f-f').innerHTML = '<p style="margin-top:12px">No hay razones para esta alerta.</p><button class="btn" data-razones style="margin-top:12px">Calcular de nuevo</button>';
+      guard(a, 'falla', `No pude calcular las razones. El score de ${a.score.toFixed(3)} sí es del modelo, pero revisa el caso sin mi explicación.`, ['F-4', 'A-4']);
+    }
   };
   const caso = () => {
-    const a = ALERTAS.find(x => x.id === F.sel); $('.md', v).classList.toggle('abierto', F.abierto && !!a);
+    const a = alertas().find(x => x.id === F.sel); $('.md', v).classList.toggle('abierto', F.abierto && !!a);
     if (!a) { $('#f-d').innerHTML = '<p class="vacio"><b>Ningún caso abierto</b>Elige una alerta de la lista.</p>'; return; }
     const z = zona(a.score), d = hecho.fraude[a.id];
-    $('#f-d').innerHTML = `<button class="btn volver">${ico('atras')}Volver a la lista</button><div class="caso-cab"><div><p class="monto num">${mxn(a.monto)}</p><h2 style="margin-top:10px">${esc(a.comercio)}</h2><p class="sec num">${a.id}, hoy a las ${a.hora}</p></div><div class="s-g s-${z}">${anillo(a.id, 132)}${est(z)}</div></div>
+    $('#f-d').innerHTML = `<button class="btn volver">${ico('atras')}Volver a la lista</button><div class="caso-cab"><div><p class="monto num">${a.dinero}</p><h2 style="margin-top:10px">${esc(a.comercio)}</h2><p class="sec num">${a.id}, ${real ? '' : 'hoy '}a las ${a.hora}</p></div><div class="s-g s-${z}">${anillo(a.score, 132)}${est(z)}</div></div>
     <div class="acc" style="margin-top:20px">${d ? `<p style="align-self:center;font-weight:600;margin-right:8px">${d}</p><button class="btn" data-reabrir>${ico('llave')}Reabrir caso</button>` : `<button class="btn" data-dec="Liberada">${ico('ok')}Liberar compra</button><button class="btn pri" data-dec="En verificación">${ico('persona')}Verificar con el cliente</button><button class="btn peligro" data-dec="Bloqueada">${ico('alto')}Bloquear en definitiva</button>`}</div>
-    <div class="bloque"><h2>Score de fraude</h2>${escala(a.score)}</div>
-    <div class="bloque expl"><div><h2>Qué movió el score</h2><p class="sec chico" style="margin-top:4px">A la derecha lo sube, a la izquierda lo baja.</p>${factores(a.fac)}</div><div><h2>La compra</h2><dl class="kv"><dt>Cliente</dt><dd>${a.cliente}</dd><dt>Tipo probable</dt><dd>${a.tipo}</dd><dt>Canal</dt><dd>${a.canal}</dd><dt>Ciudad</dt><dd>${a.ciudad}</dd><dt>Compra promedio</dt><dd>${mxn(a.prom)}</dd><dt>Compras en 24 h</dt><dd>${a.h24}</dd></dl></div></div>
-    <div class="bloque firma cuarto">${escena('guard', d ? 'espera' : z === 'bloquear' ? 'leer' : 'modelo')}<div><h3>Guard</h3><p>${z === 'bloquear' ? `Detuve esta compra porque su score llegó a ${a.score.toFixed(3)}. El bloqueo es temporal y solo tú puedes volverlo definitivo.` : `Marqué esta compra porque su score es ${a.score.toFixed(3)}, por encima del umbral de revisión. Espera tu decisión.`} Lo que más pesó fue: ${a.fac[0].n.toLowerCase()} (${a.fac[0].v}).</p><div class="cits">${['F-1', ...(z === 'bloquear' ? ['F-3'] : []), 'F-4'].map(cita).join('')}</div></div></div>`;
+    <div class="bloque"><h2>Score de fraude</h2>${escala(a.score)}${real ? '<p class="sec chico">En la prueba final, 1 de cada 15 alertas sí era fraude. Una alerta pide revisar, no acusa.</p>' : ''}</div>
+    <div class="bloque expl"><div><h2>Qué movió el score</h2><div id="f-f" data-de="${a.id}" aria-live="polite"></div></div><div><h2>La compra</h2><dl class="kv">${a.detalles.map(([k, x]) => `<dt>${k}</dt><dd>${esc(x)}</dd>`).join('')}</dl></div></div>
+    <div class="bloque firma cuarto" id="f-g"></div>`;
+    razones(a);
   };
   v.onclick = async e => {
     const b = e.target.closest('button'); if (!b) return; const D = b.dataset;
     if (D.tab) { F.tab = D.tab; F.abierto = false; lista(); } else if (D.id) { F.sel = D.id; F.abierto = true; lista(); if (innerWidth <= 820) scrollTo(0, 0); else $(`[data-id="${D.id}"]`, v)?.focus(); }
     else if (b.matches('.volver')) { F.abierto = false; lista(); }
+    else if ('real' in D) { usar('real'); F.abierto = false; fraude(v); }
+    else if ('razones' in D) razones(alertas().find(a => a.id === F.sel));
     else if (D.dec) { const id = F.sel; if ($('.golpe', v)) return; if (!matchMedia('(prefers-reduced-motion: reduce)').matches) { $('.s-g', v).insertAdjacentHTML('beforeend', `<b class="golpe">${D.dec}</b>`); await new Promise(k => setTimeout(k, 950)); if (!$('#f-l')) return hecho.fraude[id] = D.dec; } hecho.fraude[id] = D.dec; F.abierto = false; lista(); aviso(`${id}: ${D.dec.toLowerCase()}`, () => { delete hecho.fraude[id]; F.sel = id; F.tab = 'todas'; if ($('#f-l')) lista(); }); }
     else if ('reabrir' in D) { delete hecho.fraude[F.sel]; F.tab = 'todas'; lista(); }
   };

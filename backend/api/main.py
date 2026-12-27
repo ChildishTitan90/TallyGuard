@@ -1,4 +1,4 @@
-"""API de inferencia de fraude para TG-48."""
+"""API de fraude: score de E32 (TG-48), bandeja de un día y razones con SHAP."""
 
 from contextlib import asynccontextmanager
 import os
@@ -6,12 +6,16 @@ from pathlib import Path
 import sys
 from typing import Literal
 
-from fastapi import FastAPI, Request
+from fastapi import FastAPI, HTTPException, Request
 import joblib
 import pandas as pd
 from pydantic import BaseModel
 
-from schemas import ResultadoFraude, Score, TransaccionFraude
+from api.casos import cargar_dia
+from api.explicacion import Explicador
+from schemas import (
+    BandejaFraude, CompraAlerta, ExplicacionFraude, Factor, ResultadoFraude, Score, TransaccionFraude,
+)
 
 
 PAQUETE_LOCAL = Path(__file__).resolve().parents[1] / "artifacts" / "modelo-v1"
@@ -49,10 +53,19 @@ def cargar_fraude(carpeta: Path):
     return ficha, modelo
 
 
+def preparar_dia(app: FastAPI) -> None:
+    """Calcula una sola vez el score de cada compra del día y deja listo el explicador."""
+    ficha, modelo = app.state.ficha_fraude, app.state.modelo_fraude
+    app.state.identificacion, app.state.compras = cargar_dia(ficha.columnas)
+    app.state.scores = pd.Series(modelo.predict_proba(app.state.compras)[:, 1], app.state.compras.index)
+    app.state.explicador = Explicador(modelo, app.state.compras)
+
+
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     carpeta = Path(os.environ.get("TALLYGUARD_FRAUD_BUNDLE", str(PAQUETE_LOCAL))).resolve()
     app.state.ficha_fraude, app.state.modelo_fraude = cargar_fraude(carpeta)
+    preparar_dia(app)
     yield
 
 
@@ -77,4 +90,56 @@ def predecir(transaccion: TransaccionFraude, request: Request) -> ResultadoFraud
         score=score,
         umbral=ficha.umbral,
         alerta=score >= ficha.umbral,
+    )
+
+
+@app.get("/alertas", response_model=BandejaFraude)
+def alertas(request: Request) -> BandejaFraude:
+    """Compras del día que llegan al umbral, de mayor a menor score."""
+    estado = request.app.state
+    ficha, scores = estado.ficha_fraude, estado.scores
+    elegidas = scores[scores >= ficha.umbral].sort_values(ascending=False, kind="stable")
+    quien = estado.identificacion
+    return BandejaFraude(
+        modelo=ficha.modelo,
+        version=ficha.version,
+        umbral=ficha.umbral,
+        fecha=quien["transaction_datetime"].iloc[0][:10],
+        compras_revisadas=len(scores),
+        alertas=[
+            CompraAlerta(
+                id=folio,
+                cliente=quien.at[folio, "customer_id"],
+                comercio=quien.at[folio, "merchant_id"],
+                fecha_hora=quien.at[folio, "transaction_datetime"],
+                score=score,
+                datos=TransaccionFraude(**estado.compras.loc[[folio]].to_dict("records")[0]),
+            )
+            for folio, score in elegidas.items()
+        ],
+    )
+
+
+@app.get("/transacciones/{folio}/explicacion", response_model=ExplicacionFraude)
+def explicacion(folio: str, request: Request) -> ExplicacionFraude:
+    """Score de una compra del día y cuánto lo movió cada variable."""
+    estado = request.app.state
+    if folio not in estado.scores.index:
+        raise HTTPException(404, f"No existe la compra {folio} en el día cargado.")
+    ficha, score = estado.ficha_fraude, float(estado.scores[folio])
+    fila = estado.compras.loc[[folio]]
+    score_base, efectos = estado.explicador.explicar(folio, fila)
+    valores = fila.to_dict("records")[0]
+    return ExplicacionFraude(
+        id=folio,
+        modelo=ficha.modelo,
+        version=ficha.version,
+        score=score,
+        umbral=ficha.umbral,
+        alerta=score >= ficha.umbral,
+        score_base=score_base,
+        factores=[
+            Factor(variable=v, valor=valores[v], efecto=e)
+            for v, e in sorted(efectos.items(), key=lambda par: -abs(par[1]))
+        ],
     )

@@ -24,9 +24,10 @@ class PruebasFraudeAPI(unittest.TestCase):
             columnas={nombre: tipos[type(valor)] for nombre, valor in reversed(list(self.entrada.items()))},
         )
         self.modelo = Mock()
-        self.modelo.predict_proba.return_value = np.array([[0.98, 0.02]])
+        self.modelo.predict_proba.side_effect = lambda X: np.tile([0.98, 0.02], (len(X), 1))
         self.cargar = self.enterContext(patch("api.main.cargar_fraude", return_value=(self.ficha, self.modelo)))
         self.cliente = self.enterContext(TestClient(app))
+        self.modelo.reset_mock()  # Olvida las llamadas del arranque.
 
     def test_prediccion_usa_el_orden_y_umbral_de_la_ficha(self):
         r = self.cliente.post("/predecir", json=self.entrada)
