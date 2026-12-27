@@ -128,10 +128,11 @@ flowchart LR
 
 | Pieza | Carpeta | Estado |
 |---|---|:---:|
-| Página web | `public/`, `edificio-3d/`, `src/app/` | Prototipo en el repo, con casos de ejemplo |
+| Página web | `public/`, `edificio-3d/`, `src/app/` | Prototipo en el repo. Fraude y Turno usan E32; Crédito y Agente, casos de ejemplo |
 | Políticas v0 | `backend/politicas/` | Borrador (TG-58) |
 | Contrato de la API | `docs/contrato_api.md` | Planeado |
-| API | `backend/api/` | Fraude (E32) hecho; crédito planeado |
+| API | `backend/api/` | Fraude (E32), bandeja de un día y razones con SHAP hechos; crédito planeado |
+| Explicación de fraude | `backend/api/explicacion.py`, [`docs/explicacion-fraude.md`](explicacion-fraude.md) | Hecho |
 | Agente | `backend/agente/` | Planeado |
 | RAG: chunks con contexto | `backend/rag/indexar.py` | Planeado (TG-59) |
 | RAG: búsqueda híbrida | `backend/rag/buscar.py` | Planeado (TG-33) |
