@@ -70,7 +70,7 @@ Grabación de la página real, con subtítulos. El video completo con narración
 
 - **Fraude es real:** las alertas, el score y las razones salen del modelo E32 con compras sintéticas.
 - **Crédito es de ejemplo:** sus casos siguen un guion mientras el equipo termina el modelo, y la página lo dice.
-- La voz se generó con ElevenLabs a partir de un guion escrito por el equipo.
+- La voz se generó con ElevenLabs.
 
 ## Diseño del agente (maqueta)
 
