@@ -132,12 +132,12 @@ flowchart LR
 | Políticas v0 | `backend/politicas/` | Borrador (TG-58) |
 | Contrato de la API | `docs/contrato_api.md` | Planeado |
 | API | `backend/api/` | Fraude (E32) hecho; crédito planeado |
-| Agente | `backend/agente/` | Planeado |
-| RAG: chunks con contexto | `backend/rag/indexar.py` | Planeado (TG-59) |
-| RAG: búsqueda híbrida | `backend/rag/buscar.py` | Planeado (TG-33) |
+| Agente | `backend/agente/` | Reglamento hecho; falta conectar transacciones reales y el modelo de crédito (TG-60) |
+| RAG: chunks con contexto | `backend/rag/indexar.py` | Hecho (TG-59) |
+| RAG: búsqueda híbrida | `backend/rag/buscar.py` | Hecha; la API usa solo palabras (TG-33) |
 | RAG: reranker | `backend/rag/reranker.py` | Planeado (TG-67) |
-| RAG agéntico y citas obligatorias | `backend/agente/` | Planeado (TG-60, TG-68) |
-| Evaluación del RAG | `backend/eval/`, `reports/eval_rag.md` | Planeado (TG-61, TG-66, TG-69) |
+| RAG agéntico y citas obligatorias | `backend/agente/` | Hecho; falta probarlo con un LLM real (TG-60, TG-68) |
+| Evaluación del RAG | `backend/eval/`, `reports/eval_rag.md` | 15 preguntas y script hechos; faltan 10 preguntas (TG-66) y la fidelidad (TG-69) |
 | Descarga del modelo | `backend/scripts/descargar_modelo.py` | Hecho; falta publicar el release |
 | CI y contenedores | `.github/workflows/ci.yml`, `Dockerfile`, `backend/Dockerfile`, `compose.yaml` | Hecho |
 | Despliegue | Vercel, Render (`render.yaml`), Supabase | Preparado; falta conectar las cuentas |

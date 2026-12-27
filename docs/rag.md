@@ -1,8 +1,10 @@
 # Cómo busca TallyGuard en el reglamento (RAG)
 
 > [!NOTE]
-> **Diseño objetivo.** Este documento explica cómo **queremos** que funcione la búsqueda en el
-> reglamento. Todavía no hay código. Cada pieza dice en qué tarea de Jira se construye.
+> **Qué ya funciona.** Los chunks (1), la búsqueda híbrida (2), el ciclo del agente (4), las citas
+> obligatorias (5) y las primeras 15 preguntas del examen (6). El reranker (3) sigue planeado.
+> Las razones de cada decisión, con sus alternativas, están en
+> [Decisiones de arquitectura](#decisiones-de-arquitectura).
 
 **RAG** (*Retrieval-Augmented Generation*, generar con ayuda de una búsqueda) quiere decir que,
 antes de responder, el agente busca en el reglamento del banco
@@ -62,7 +64,7 @@ escalas distintas; solo mira en qué lugar quedó cada regla en cada lista:
 puntaje_RRF(regla) = 1 / (k + lugar_en_palabras) + 1 / (k + lugar_en_significado)      con k = 60
 ```
 
-Boceto de la tabla (se construye en TG-59 y TG-33, no está en el repo todavía):
+Versión resumida de la tabla. La completa, con búsqueda sin acentos, está en `backend/rag/base.py`:
 
 ```sql
 CREATE TABLE politicas_chunks (
@@ -167,6 +169,46 @@ El script (TG-69) corre el examen con **tres configuraciones** y guarda la tabla
 
 Así se demuestra con números qué mejora aportó cada pieza. Las cifras se llenan solo cuando salgan
 del script.
+
+## Decisiones de arquitectura
+
+### El agente funciona sin modelo de lenguaje
+
+- **Qué se decidió:** decidir, buscar, verificar y citar no dependen del LLM. Con una clave de Gemini, el
+  LLM entiende mejor la pregunta y redacta. Sin ella, o si falla, se muestra el texto de la regla.
+- **Alternativa:** que el LLM haga todo. Es menos código, pero sin internet o sin cuota no hay demo.
+- **Qué cuesta:** mantener dos caminos y probar los dos.
+
+### Un verificador en código, no otro LLM
+
+- **Qué se decidió:** antes de mostrar una respuesta redactada, el código revisa que cada regla citada haya
+  salido en la búsqueda y que cada número esté en la evidencia. Si falla dos veces, se muestra la regla.
+- **Alternativa:** pedirle a otro LLM que revise. Entiende matices, pero también se equivoca, cuesta y tarda.
+- **Límite:** detecta citas y números inventados. No detecta una frase mal interpretada; eso lo mide la
+  fidelidad (mejora 6), que todavía revisa una persona.
+
+### La respuesta aparece ya verificada
+
+- **Qué se decidió:** los pasos llegan en vivo (Server-Sent Events) y el texto llega completo al final.
+- **Alternativa:** mostrar palabra por palabra lo que escribe el LLM. Se vería más rápido, pero el analista
+  alcanzaría a leer una cita que después se descarta.
+
+### Los vectores están construidos y apagados
+
+- **Qué se midió** ([`reports/eval_rag.md`](../reports/eval_rag.md)): sin LLM, el agente acertó 12 de 15 con
+  solo palabras y 10 de 15 con búsqueda híbrida. Con los vectores encendidos la API usó cerca de 880 MB en
+  una prueba local; Render gratis da 512 MB.
+- **Qué se decidió:** la API usa solo palabras. `TALLYGUARD_VECTORES=1` enciende la búsqueda híbrida.
+- **Por qué no quitarlos:** 15 preguntas son pocas, el modelo es pequeño, y con más documentos o con
+  preguntas escritas de otra forma el resultado puede cambiar. Falta comparar con vectores de una API.
+- **Cuidado:** el parecido mínimo (0.38) y los sinónimos se ajustaron con preguntas parecidas a las del
+  examen. Las 10 preguntas de TG-66 deben escribirse sin ver esos ajustes, para medir de verdad.
+
+### LangGraph en lugar de una cadena de `if`
+
+- **Qué se decidió:** cada paso es un nodo y las flechas dicen a dónde seguir (`backend/agente/grafo.py`).
+- **Alternativa:** una función con condiciones. Para tres pasos alcanza; aquí hay ciclos con límite
+  (reformular y volver a redactar) y pasos que se transmiten en vivo, que LangGraph ya resuelve.
 
 ## Referencias
 
