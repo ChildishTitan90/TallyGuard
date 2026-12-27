@@ -32,6 +32,15 @@ jobs:
   api:
     name: API
     runs-on: ubuntu-latest
+    services:
+      base:
+        image: pgvector/pgvector:pg17
+        ports: ["5432:5432"]
+        env:
+          POSTGRES_PASSWORD: prueba
+        options: --health-cmd pg_isready --health-interval 3s --health-retries 20
+    env:
+      DATABASE_URL: postgresql://postgres:prueba@localhost:5432/postgres
     defaults:
       run:
         working-directory: backend
@@ -48,6 +57,12 @@ jobs:
         run: uvx ruff@0.17.8 check . --select E9,F
       - name: Ejecutar pruebas
         run: uv run --locked python -m unittest discover -s tests
+      - name: Examen del agente
+        env:
+          TALLYGUARD_VECTORES: "1"
+        run: |
+          uv run --locked python -m rag.indexar
+          uv run --locked python -m eval.evaluar >> "$GITHUB_STEP_SUMMARY"
 
   contenedores:
     name: Todo junto
@@ -69,6 +84,10 @@ jobs:
           curl -fsS localhost:3000/js/edificio.js -o /dev/null
           curl -fsS localhost:3000/api/predecir -H "content-type: application/json" \
             -d @backend/examples/transaccion_fraude.json | tee /dev/stderr | grep -q '"alerta":true'
+      - name: Preguntarle al agente
+        run: |
+          curl -fsSN localhost:3000/api/agente/preguntar -H "content-type: application/json" \
+            -d '{"pregunta": "¿Quién puede volver definitivo un bloqueo?"}' | tee /dev/stderr | grep -q '"regla_id": "F-3"'
       - name: Mostrar qué falló
         if: failure()
         run: docker compose logs
